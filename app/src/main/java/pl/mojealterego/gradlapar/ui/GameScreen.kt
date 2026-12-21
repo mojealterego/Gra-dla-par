@@ -9,6 +9,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -20,6 +21,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -60,7 +62,7 @@ private val Plum=Color(0xFF120816);private val Panel=Color(0xFF2A1433);private v
   if(state.selectedGame==GameType.JOURNEY)Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){state.players.forEachIndexed{i,p->Column(Modifier.weight(1f)){Text(p.avatar+" "+p.name,color=Color.White);LinearProgressIndicator(progress={state.journeyPositions[i]/29f},modifier=Modifier.fillMaxWidth());Text((state.journeyPositions[i]+1).toString()+" / 30 pól",color=Gold,fontSize=12.sp)}}}
   if(state.selectedGame==GameType.JOURNEY)DiceDisplay(state.lastDiceRoll,state.diceRollCount)
   if(state.selectedGame==GameType.JOURNEY)JourneyBoard(state)
-  if(state.selectedGame==GameType.WHEEL){LinearProgressIndicator(progress={state.wheelHeat/100f},modifier=Modifier.fillMaxWidth());Text("Termometr Wieczoru: "+state.wheelHeat+"% • Runda "+state.wheelRounds,color=Gold);Text("Serca: "+state.players[0].name+" "+state.players[0].hearts+" ❤️  |  "+state.players[1].name+" "+state.players[1].hearts+" ❤️",color=Rose,fontSize=12.sp)}
+  if(state.selectedGame==GameType.WHEEL){WheelDisplay(state.lastWheelSlice,state.wheelSpinCount);LinearProgressIndicator(progress={state.wheelHeat/100f},modifier=Modifier.fillMaxWidth());Text("Termometr Wieczoru: "+state.wheelHeat+"% • Runda "+state.wheelRounds,color=Gold);Text("Serca: "+state.players[0].name+" "+state.players[0].hearts+" ❤️  |  "+state.players[1].name+" "+state.players[1].hearts+" ❤️",color=Rose,fontSize=12.sp)}
   if(state.selectedGame==GameType.LUDO_SPICY||state.selectedGame==GameType.LUDO_CLASSIC){Text("Pionki "+state.players[0].name+": "+state.ludoPawns[0].count{it.progress>=40}+"/"+state.pawnCount+" • ❤️ "+state.players[0].hearts,color=Rose);Text("Pionki "+state.players[1].name+": "+state.ludoPawns[1].count{it.progress>=40}+"/"+state.pawnCount+" • ❤️ "+state.players[1].hearts,color=Rose);Text("Liczba pionków na gracza",color=Gold,fontSize=12.sp);Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){FilterChip(selected=state.pawnCount==2,onClick={viewModel.choosePawnCount(2)},label={Text("2 • Szybka gra")});FilterChip(selected=state.pawnCount==4,onClick={viewModel.choosePawnCount(4)},label={Text("4 • Pełna gra")})};if(state.baseAttempts>0)Text("Próby wyjścia z bazy: "+(3-state.baseAttempts)+"/3",color=Gold);if(state.pendingLudoRoll!=null){Text("Wyrzucono "+state.pendingLudoRoll+" — wybierz pionek:",color=Gold);Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){state.movablePawns.forEach{i->Button(onClick={viewModel.movePawn(i)}){Text("Pionek "+(i+1))}}}}}
   if(state.selectedGame==GameType.LUDO_SPICY||state.selectedGame==GameType.LUDO_CLASSIC)DiceDisplay(state.lastDiceRoll,state.diceRollCount)
   if(state.selectedGame==GameType.LUDO_SPICY||state.selectedGame==GameType.LUDO_CLASSIC)LudoBoard(state,viewModel::movePawn)
@@ -106,6 +108,53 @@ private val Plum=Color(0xFF120816);private val Panel=Color(0xFF2A1433);private v
 @Composable private fun PanelCard(content:@Composable ColumnScope.()->Unit){Card(modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(22.dp),colors=CardDefaults.cardColors(containerColor=Panel.copy(alpha=.94f))){Column(modifier=Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp),content=content)}}
 @Composable private fun ChoiceRow(label:String,selected:Boolean,onClick:()->Unit){Surface(onClick=onClick,shape=RoundedCornerShape(14.dp),color=if(selected)Color(0xFF74334F)else Color(0xFF1B1021),modifier=Modifier.fillMaxWidth()){Text(label,color=Color.White,modifier=Modifier.padding(horizontal=14.dp,vertical=13.dp),fontWeight=if(selected)FontWeight.Bold else FontWeight.Normal)}}
 
+
+private val WheelPalette=listOf(
+ Color(0xFF74334F),Color(0xFF493A78),Color(0xFF8A4F5C),Color(0xFF92713D),
+ Color(0xFF3D715D),Color(0xFF68406F),Color(0xFF9A5A72),Color(0xFF6B578F)
+)
+private val WheelLabels=listOf(
+ "Pytanie","Czułość","Wyzwanie","Kupon","Razem","Gorąca niespodzianka","Czułość ×2","Wyzwanie ×2"
+)
+@Composable private fun WheelDisplay(selectedSlice:Int,spinCount:Int){
+ val rotation=remember{Animatable(0f)}
+ var previousSpinCount by remember{mutableIntStateOf(spinCount)}
+ LaunchedEffect(spinCount,selectedSlice){
+  if(spinCount!=previousSpinCount&&selectedSlice in 0..7){
+   previousSpinCount=spinCount
+   val normalized=rotation.value%360f
+   val target=normalized+1440f+((360f-(selectedSlice*45f+22.5f))%360f)
+   rotation.animateTo(target,animationSpec=tween(durationMillis=3600,easing=androidx.compose.animation.core.FastOutSlowInEasing))
+  }else if(previousSpinCount==0&&spinCount==0){
+   previousSpinCount=0
+  }
+ }
+ Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(4.dp),modifier=Modifier.fillMaxWidth()){
+  Box(Modifier.size(236.dp),contentAlignment=Alignment.Center){
+   Canvas(Modifier.size(220.dp).graphicsLayer(rotationZ=rotation.value)){
+    val inset=2.dp.toPx()
+    val diameter=size.minDimension-2*inset
+    val arcSize=androidx.compose.ui.geometry.Size(diameter,diameter)
+    val topLeft=androidx.compose.ui.geometry.Offset(inset,inset)
+    WheelPalette.forEachIndexed{index,color->
+     drawArc(
+      color=color,
+      startAngle=-90f+index*45f+1f,
+      sweepAngle=43f,
+      useCenter=true,
+      topLeft=topLeft,
+      size=arcSize
+     )
+    }
+    drawCircle(color=Color(0xFFFFF3F4),radius=18.dp.toPx())
+    drawCircle(color=Color(0xFF3B203B),radius=5.dp.toPx())
+   }
+   Text("▼",modifier=Modifier.align(Alignment.TopCenter).offset(y=(-4).dp),color=Gold,fontSize=24.sp,fontWeight=FontWeight.Bold)
+  }
+  Text(if(selectedSlice in 0..7)"Wylosowano: "+WheelLabels[selectedSlice] else "Koło gotowe do losowania",color=Gold,fontWeight=FontWeight.Bold)
+  Text("8 pól • ×1 / ×2 • nagroda po wykonaniu zadania",color=Rose,fontSize=11.sp)
+ }
+}
 
 @Composable private fun DiceDisplay(value:Int,rollCount:Int){
  val rotation=remember{Animatable(0f)}
