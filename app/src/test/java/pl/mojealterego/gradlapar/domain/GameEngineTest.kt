@@ -50,6 +50,18 @@ class GameEngineTest {
         assertEquals(0, won.winnerPlayer)
     }
 
+    @Test fun ludoDiceCounterUpdatesAcrossExtraRolls() {
+        var state = GameEngine.start(GameState(), GameType.LUDO_CLASSIC)
+        state = GameEngine.rollLudo(state, 6)
+        assertEquals(6, state.lastDiceRoll)
+        assertEquals(1, state.diceRollCount)
+        state = GameEngine.moveLudoPawn(state, 0)
+        assertEquals(0, state.currentPlayer)
+        state = GameEngine.rollLudo(state, 6)
+        assertEquals(6, state.lastDiceRoll)
+        assertEquals(2, state.diceRollCount)
+    }
+
     @Test fun ludoRequiresSixToLeaveBase() {
         val state = GameEngine.start(GameState(), GameType.LUDO_CLASSIC)
         assertNull(GameEngine.rollLudo(state, 3).pendingLudoRoll)
