@@ -42,7 +42,7 @@
 - [x] Migracja zapisu v1/v2/v3 do v4 z domyślnym stanem Bypassu protokołu.
 - [ ] Migracje kolejnych wersji lokalnego schematu (obecnie schemat v4).
 - [ ] Idempotentne akcje i ochrona przed wielokrotnym kliknięciem.
-- [x] Lokalna kompilacja czystej domeny Kotlin/JVM i 24 testy jednostkowe logiki domenowej (stan 21.12.2026; bez Android SDK).
+- [x] Lokalna kompilacja czystej domeny Kotlin/JVM i 26 testów jednostkowych logiki domenowej (stan 21.12.2026; bez Android SDK).
 - [ ] Dalsze testy brzegowe i testy właściwości silnika.
 - [ ] Testy UI i testy instrumentacyjne na emulatorze.
 - [ ] Testy dostępności, TalkBack, kontrastu i rozmiarów ekranu.
