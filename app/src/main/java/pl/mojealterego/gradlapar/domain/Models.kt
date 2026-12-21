@@ -12,6 +12,8 @@ enum class Mood(val title: String) {
     MIXED("Mieszany"), ROMANTIC("Romantyczny+"), PLAYFUL("Szalony & Flirt"), SPICY("Gorący & Pikantny")
 }
 
+enum class CardEffect { NONE, MOVE_FORWARD, EXTRA_ROLL, BONUS_HEARTS, PULL_PARTNER, MOVE_BACK_WITH_HEARTS, SWAP_POSITIONS }
+
 enum class CardCategory(val label: String, val icon: String) {
     QUESTION("Pytanie", "💬"), AFFECTION("Czułość", "💋"), CHALLENGE("Wyzwanie", "🎲"),
     TOGETHER("Razem", "💞"), COUPON("Kupon", "🎁"), SURPRISE("Niespodzianka", "✨")
@@ -25,7 +27,9 @@ data class GameCard(
     val category: CardCategory,
     val mood: Mood = Mood.MIXED,
     val seconds: Int = 0,
-    val isCustom: Boolean = false
+    val isCustom: Boolean = false,
+    val effect: CardEffect = CardEffect.NONE,
+    val effectValue: Int = 0
 )
 data class Pawn(val progress: Int = -1)
 data class ProtocolStep(val title: String, val text: String, val seconds: Int, val phase: Int)
