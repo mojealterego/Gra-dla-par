@@ -216,9 +216,10 @@ private val Plum=Color(0xFF120816);private val Panel=Color(0xFF2A1433);private v
  }
 }
 @Composable private fun CardCountdown(cardId:String,seconds:Int,onFinished:()->Unit){
+ val latestOnFinished by rememberUpdatedState(onFinished)
  var remaining by remember(cardId){mutableIntStateOf(seconds)}
  var running by remember(cardId){mutableStateOf(false)}
- LaunchedEffect(running,remaining){if(running&&remaining>0){kotlinx.coroutines.delay(1000);if(remaining<=1){remaining=0;running=false;onFinished()}else{remaining-=1}}}
+ LaunchedEffect(running,remaining){if(running&&remaining>0){kotlinx.coroutines.delay(1000);if(remaining<=1){remaining=0;running=false;latestOnFinished()}else{remaining-=1}}}
  Column(verticalArrangement=Arrangement.spacedBy(6.dp)){
   Text("⏱ Pozostało: "+(remaining/60).toString().padStart(2,'0')+":"+(remaining%60).toString().padStart(2,'0'),color=Rose,fontWeight=FontWeight.Bold)
   Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
