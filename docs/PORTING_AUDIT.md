@@ -35,8 +35,8 @@ W skrypcie używane są identyfikatory `BOARD_LAYOUT`, `TILE_STYLES` i `CARDS_DB
 - Brak definicji `BOARD_LAYOUT`, `TILE_STYLES` i `CARDS_DB` w dostarczonym HTML oznacza, że nie można potwierdzić zgodności planszy Journey, stylów pól ani pełnej liczby i treści kart z nieobecną bazą źródłową.
 - Plansza Journey jest układem zastępczym 5×6 i ma animowane znaczniki; animacje są płynnym przejściem między pozycjami, nie animacją poszczególnych kroków rzutu.
 - Plansza Ludo jest wizualizowana bez animacji ruchu i animowanej kostki.
-- Timery kart mają kontrolę start/pauza/reset w interfejsie, ale nie mają jeszcze powiadomień dźwiękowych.
-- Efekty dźwiękowe i wibracje nie są jeszcze podłączone.
+- Timery kart mają kontrolę start/pauza/reset oraz sygnał dźwiękowy i haptyczny na końcu odliczania; sygnały zdarzeń i finału są generowane lokalnie przez ToneGenerator.
+- Dźwięk i wibracje mają wspólny przełącznik zapisany w GameState; wibracje korzystają z Compose HapticFeedback bez dodatkowych uprawnień.
 - Brakuje historii wcześniejszych rozgrywek.
 - Gradle Wrapper 8.9 jest w repo i zgodny z AGP 8.7.3. Pełny build Androida, testy Compose/instrumentacyjne i test na urządzeniu nadal wymagają dostępnego Android SDK; nie są potwierdzone w tym środowisku.
 
@@ -44,5 +44,5 @@ W skrypcie używane są identyfikatory `BOARD_LAYOUT`, `TILE_STYLES` i `CARDS_DB
 - Czyste moduły domenowe Kotlin/JVM były kompilowane przez `kotlinc`.
 - Testy domenowe uruchamiano przez lekki runner kompatybilny z używanymi asercjami JUnit; nie jest to uruchomienie Gradle/JUnit z projektu.
 - Odrębne scenariusze symulacyjne domeny sprawdzają przejścia stanów i reguły.
-- Wyniki ostatniego lokalnego uruchomienia: 36/36 metod testowych oraz 21/21 scenariuszy symulacyjnych.
+- Wyniki ostatniego lokalnego uruchomienia: 37/37 metod testowych oraz 21/21 scenariuszy symulacyjnych.
 - Kompilacja Android/Compose, generowanie APK, testy na emulatorze i urządzeniu pozostają niezweryfikowane.
