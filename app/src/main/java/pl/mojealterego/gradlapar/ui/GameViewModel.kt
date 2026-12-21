@@ -24,7 +24,7 @@ class GameViewModel(private val repository: GameRepository) : ViewModel() {
     )
     val state: StateFlow<GameState> = _state.asStateFlow()
     private val mutationLock = Any()
-    private var lastRollActionNanos = 0L
+    private val rollActionGate = ActionDebouncer(ROLL_ACTION_DEBOUNCE_NANOS)
 
     private fun mutate(transform: (GameState) -> GameState) {
         synchronized(mutationLock) {
@@ -34,17 +34,15 @@ class GameViewModel(private val repository: GameRepository) : ViewModel() {
         }
     }
 
-    fun chooseGame(game: GameType) = mutate { GameEngine.selectGame(it, game) }
+    fun chooseGame(game: GameType) { rollActionGate.reset(); mutate { GameEngine.selectGame(it, game) } }
     fun chooseMood(mood: Mood) = mutate { GameEngine.selectMood(it, mood) }
     fun choosePawnCount(count: Int) = mutate { GameEngine.configurePawnCount(it, count) }
-    fun start() = mutate { GameEngine.start(it) }
+    fun start() { rollActionGate.reset(); mutate { GameEngine.start(it) } }
 
     fun roll() {
         synchronized(mutationLock) {
             val current = _state.value
-            val now = System.nanoTime()
-            if (now - lastRollActionNanos < ROLL_ACTION_DEBOUNCE_NANOS) return
-            lastRollActionNanos = now
+            if (!rollActionGate.tryAcquire(System.nanoTime())) return
             val updated = when (current.selectedGame) {
                 GameType.JOURNEY -> GameEngine.rollJourney(current, Random.nextInt(1, 7))
                 GameType.LUDO_SPICY, GameType.LUDO_CLASSIC -> GameEngine.rollLudo(current, Random.nextInt(1, 7))
