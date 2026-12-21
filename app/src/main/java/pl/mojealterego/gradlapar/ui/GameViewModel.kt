@@ -34,6 +34,7 @@ class GameViewModel(private val repository: GameRepository) : ViewModel() {
 
     fun chooseGame(game: GameType) = mutate { GameEngine.selectGame(it, game) }
     fun chooseMood(mood: Mood) = mutate { GameEngine.selectMood(it, mood) }
+    fun choosePawnCount(count: Int) = mutate { GameEngine.configurePawnCount(it, count) }
     fun start() = mutate { GameEngine.start(it) }
 
     fun roll() = mutate { current ->

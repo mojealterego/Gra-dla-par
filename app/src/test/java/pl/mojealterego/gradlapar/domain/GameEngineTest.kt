@@ -108,6 +108,9 @@ class GameEngineTest {
             customCards = listOf(custom),
             usedCardIds = setOf("old-1", "old-2"),
             activeCard = active,
+            activeCardTarget = 1,
+            baseAttempts = 1,
+            extraRollPending = true,
             status = "Przywrócono rozgrywkę — żółć i emoji 🔥"
         )
 
@@ -130,37 +133,71 @@ class GameEngineTest {
         assertEquals(state, GameStateCodec.decode(GameStateCodec.encode(state)))
     }
 
-    @Test fun ludoRequiresExactFinalHomeCellToWin() {
+    @Test fun ludoWinsWhenAllPawnsEnterTheHomeLane() {
         val state = GameEngine.start(GameState(pawnCount = 2), GameType.LUDO_CLASSIC).copy(
             ludoPawns = listOf(
-                listOf(Pawn(43), Pawn(42)),
+                listOf(Pawn(42), Pawn(39)),
                 listOf(Pawn(-1), Pawn(-1))
             )
         )
         val rolled = GameEngine.rollLudo(state, 1)
-        assertEquals(listOf(1), rolled.movablePawns)
+        assertEquals(listOf(0, 1), rolled.movablePawns)
         val moved = GameEngine.moveLudoPawn(rolled, 1)
-        assertEquals(43, moved.ludoPawns[0][1].progress)
+        assertEquals(40, moved.ludoPawns[0][1].progress)
         assertTrue(moved.finished)
+        assertEquals(5, moved.players[0].hearts)
     }
 
-    @Test fun ludoCouponIsGrantedOnlyAtFinalHomeCell() {
+    @Test fun ludoSpicyGrantsHomeBonusAtEntry() {
         val state = GameEngine.start(GameState(pawnCount = 2), GameType.LUDO_SPICY).copy(
             ludoPawns = listOf(
                 listOf(Pawn(39), Pawn(-1)),
                 listOf(Pawn(-1), Pawn(-1))
             )
         )
-        val firstMove = GameEngine.moveLudoPawn(GameEngine.rollLudo(state, 1), 0)
-        assertEquals(40, firstMove.ludoPawns[0][0].progress)
-        assertTrue(firstMove.coupons.isEmpty())
+        val moved = GameEngine.moveLudoPawn(GameEngine.rollLudo(state, 1), 0)
+        assertEquals(40, moved.ludoPawns[0][0].progress)
+        assertEquals(2, moved.players[0].hearts)
+        assertEquals(CardCategory.COUPON, moved.activeCard?.category)
+    }
 
-        val finalMove = GameEngine.moveLudoPawn(
-            GameEngine.rollLudo(firstMove.copy(currentPlayer = 0), 3),
-            0
+    @Test fun ludoRequiresThreeRollAttemptsToLeaveBase() {
+        var state = GameEngine.start(GameState(), GameType.LUDO_CLASSIC)
+        state = GameEngine.rollLudo(state, 2)
+        assertEquals(1, state.baseAttempts)
+        assertEquals(0, state.currentPlayer)
+        state = GameEngine.rollLudo(state, 3)
+        assertEquals(2, state.baseAttempts)
+        assertEquals(0, state.currentPlayer)
+        state = GameEngine.rollLudo(state, 4)
+        assertEquals(0, state.baseAttempts)
+        assertEquals(1, state.currentPlayer)
+    }
+
+    @Test fun ludoDoesNotAllowOwnPawnsToShareSquare() {
+        val state = GameEngine.start(GameState(), GameType.LUDO_CLASSIC).copy(
+            ludoPawns = listOf(listOf(Pawn(0), Pawn(-1)), listOf(Pawn(-1), Pawn(-1)))
         )
-        assertEquals(43, finalMove.ludoPawns[0][0].progress)
-        assertEquals(1, finalMove.coupons.size)
+        val rolled = GameEngine.rollLudo(state, 6)
+        assertEquals(listOf(0), rolled.movablePawns)
+    }
+
+    @Test fun ludoSixGrantsAnExtraRollToSamePlayer() {
+        val state = GameEngine.start(GameState(), GameType.LUDO_CLASSIC)
+        val rolled = GameEngine.rollLudo(state, 6)
+        val moved = GameEngine.moveLudoPawn(rolled, 0)
+        assertEquals(0, moved.currentPlayer)
+        assertFalse(moved.extraRollPending)
+        assertNull(moved.activeCard)
+    }
+
+    @Test fun ludoBoardCoordinatesMatchSourceLayout() {
+        assertEquals(40, LudoBoardLayout.track.size)
+        assertEquals(40, LudoBoardLayout.track.distinct().size)
+        assertEquals(4, LudoBoardLayout.homes[0].size)
+        assertEquals(4, LudoBoardLayout.bases[1].size)
+        assertEquals(LudoBoardLayout.track[0], LudoBoardLayout.position(0, 0, 0))
+        assertEquals(LudoBoardLayout.track[20], LudoBoardLayout.position(1, 0, 0))
     }
 
 }

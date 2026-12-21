@@ -39,6 +39,8 @@ data class GameState(
     val pawnCount: Int = 2,
     val pendingLudoRoll: Int? = null,
     val movablePawns: List<Int> = emptyList(),
+    val baseAttempts: Int = 0,
+    val extraRollPending: Boolean = false,
     val wheelHeat: Int = 0,
     val wheelRounds: Int = 0,
     val protocolPhase: Int = 1,
@@ -51,6 +53,7 @@ data class GameState(
     val customCards: List<GameCard> = emptyList(),
     val usedCardIds: Set<String> = emptySet(),
     val activeCard: GameCard? = null,
+    val activeCardTarget: Int? = null,
     val status: String = "Wybierz grę i rozpocznij wieczór.",
     val finished: Boolean = false
 )

@@ -11,7 +11,7 @@ import java.util.Properties
  * Format Properties + Base64 jest niezależny od Android Context i można go testować na JVM.
  */
 object GameStateCodec {
-    private const val VERSION = "1"
+    private const val VERSION = "2"
     private const val MAX_ITEMS = 1000
     private val encoder = Base64.getUrlEncoder().withoutPadding()
     private val decoder = Base64.getUrlDecoder()
@@ -31,6 +31,9 @@ object GameStateCodec {
         properties.setProperty("architect_player", state.architectPlayer.coerceIn(0, 1).toString())
         properties.setProperty("radio_silence", state.radioSilence.toString())
         properties.setProperty("sound_enabled", state.soundEnabled.toString())
+        properties.setProperty("base_attempts", state.baseAttempts.coerceIn(0, 2).toString())
+        properties.setProperty("extra_roll_pending", state.extraRollPending.toString())
+        properties.setProperty("active_card_target", state.activeCardTarget?.coerceIn(0, 1)?.toString() ?: "")
         properties.setProperty("finished", state.finished.toString())
         properties.setProperty("status", encodeText(state.status.take(500)))
 
@@ -85,7 +88,8 @@ object GameStateCodec {
         require(encoded.length <= 2_000_000)
         val properties = Properties()
         properties.load(ByteArrayInputStream(encoded.toByteArray(StandardCharsets.UTF_8)))
-        require(properties.getProperty("schema_version") == VERSION)
+        val schemaVersion = properties.getProperty("schema_version") ?: error("Brak wersji zapisu")
+        require(schemaVersion == "1" || schemaVersion == VERSION)
 
         val game = enumValue<GameType>(requiredText(properties, "selected_game"))
         val mood = enumValue<Mood>(requiredText(properties, "mood"))
@@ -132,6 +136,8 @@ object GameStateCodec {
             pawnCount = pawnCount,
             pendingLudoRoll = pendingRoll,
             movablePawns = movablePawns,
+            baseAttempts = readOptionalInt(properties, "base_attempts", 0, 2, 0),
+            extraRollPending = properties.getProperty("extra_roll_pending")?.toBooleanStrictOrNull() ?: false,
             wheelHeat = readInt(properties, "wheel_heat", 0, 100),
             wheelRounds = readInt(properties, "wheel_rounds", 0, 1_000_000),
             protocolPhase = readInt(properties, "protocol_phase", 1, 4),
@@ -144,6 +150,7 @@ object GameStateCodec {
             customCards = customCards,
             usedCardIds = usedCardIds,
             activeCard = activeCard,
+            activeCardTarget = properties.getProperty("active_card_target")?.takeIf { it.isNotBlank() }?.toInt()?.also { require(it in 0..1) },
             status = readText(properties, "status").take(500),
             finished = properties.getProperty("finished")?.toBooleanStrictOrNull() ?: false
         )
@@ -182,6 +189,13 @@ object GameStateCodec {
     }
 
     private fun requiredText(properties: Properties, key: String): String = readText(properties, key)
+
+    private fun readOptionalInt(properties: Properties, key: String, min: Int, max: Int, default: Int): Int {
+        val raw = properties.getProperty(key) ?: return default
+        val value = raw.toIntOrNull() ?: error("Niepoprawna liczba: " + key)
+        require(value in min..max)
+        return value
+    }
 
     private fun readInt(properties: Properties, key: String, min: Int, max: Int): Int {
         val value = properties.getProperty(key)?.toIntOrNull() ?: error("Niepoprawna liczba: " + key)

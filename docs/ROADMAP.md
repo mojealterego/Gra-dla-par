@@ -16,9 +16,12 @@
 - [x] Koło z termometrem postępu.
 - [x] Czterofazowy protokół z kartami operacyjnymi i cyklem.
 - [x] Kupony, własne karty, nazwy graczy.
-- [ ] Pełna plansza Journey i Ludo z wizualnymi pionkami oraz animacją ruchu.
-- [x] Dokładne ukończenie pionka na ostatnim polu domku oraz przyznawanie kuponu dopiero za ukończenie.
-- [ ] Pozostałe pełne reguły Ludo: bezpieczne pola, pełna plansza, dodatkowe rzuty i weryfikacja wariantów 2/4 pionki.
+- [ ] Pełna plansza Journey z animacją ruchu.
+- [x] Plansza Ludo 11×11 z trasą 40 pól, domkami i bazami zgodnymi ze współrzędnymi źródłowymi.
+- [x] Reguły Ludo ze źródła: trzy próby wyjścia z bazy, blokowanie własnych pionków, dodatkowy rzut po 6, zbicia oraz punkty serc.
+- [x] Zwycięstwo po wprowadzeniu wszystkich pionków na pola domku (postęp 40–43), zgodnie z oryginalnym HTML.
+- [x] Wybór 2 lub 4 pionków na gracza.
+- [ ] Animacja ruchu pionków i pozostałe efekty planszy.
 - [ ] Pełna talia kart i zgodność tekstów z zatwierdzonym źródłem.
 - [ ] Ekran finału, ponowna gra, historia rozgrywek.
 - [ ] Minutniki z pauzą/wznowieniem i powiadomieniem dźwiękowym.
@@ -30,7 +33,8 @@
 - [x] Wersjonowany zapis całego GameState w lokalnym SharedPreferences.
 - [x] Odtwarzanie rozgrywki po ponownym uruchomieniu aplikacji.
 - [x] Bezpieczny fallback dla uszkodzonego zapisu i nieznanej wersji schematu.
-- [ ] Migracje kolejnych wersji lokalnego schematu (obecnie schemat v1).
+- [x] Migracja zapisu v1 do v2 z domyślnymi wartościami nowych pól Ludo.
+- [ ] Migracje kolejnych wersji lokalnego schematu (obecnie schemat v2).
 - [ ] Idempotentne akcje i ochrona przed wielokrotnym kliknięciem.
 - [ ] Testy brzegowe i testy właściwości silnika.
 - [ ] Testy UI i testy instrumentacyjne na emulatorze.

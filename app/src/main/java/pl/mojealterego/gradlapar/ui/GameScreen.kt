@@ -30,15 +30,15 @@ private val Plum=Color(0xFF120816);private val Panel=Color(0xFF2A1433);private v
   if(state.selectedGame==GameType.JOURNEY)Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){state.players.forEachIndexed{i,p->Column(Modifier.weight(1f)){Text(p.avatar+" "+p.name,color=Color.White);LinearProgressIndicator(progress={state.journeyPositions[i]/29f},modifier=Modifier.fillMaxWidth());Text((state.journeyPositions[i]+1).toString()+" / 30 pól",color=Gold,fontSize=12.sp)}}}
   if(state.selectedGame==GameType.JOURNEY)JourneyBoard(state)
   if(state.selectedGame==GameType.WHEEL){LinearProgressIndicator(progress={state.wheelHeat/100f},modifier=Modifier.fillMaxWidth());Text("Termometr Wieczoru: "+state.wheelHeat+"%",color=Gold)}
-  if(state.selectedGame==GameType.LUDO_SPICY||state.selectedGame==GameType.LUDO_CLASSIC){Text("Pionki "+state.players[0].name+": "+state.ludoPawns[0].count{it.progress==43}+"/"+state.pawnCount,color=Rose);Text("Pionki "+state.players[1].name+": "+state.ludoPawns[1].count{it.progress==43}+"/"+state.pawnCount,color=Rose);if(state.pendingLudoRoll!=null){Text("Wyrzucono "+state.pendingLudoRoll+" — wybierz pionek:",color=Gold);Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){state.movablePawns.forEach{i->Button(onClick={viewModel.movePawn(i)}){Text("Pionek "+(i+1))}}}}}
-  if(state.selectedGame==GameType.LUDO_SPICY||state.selectedGame==GameType.LUDO_CLASSIC)LudoBoard(state)
+  if(state.selectedGame==GameType.LUDO_SPICY||state.selectedGame==GameType.LUDO_CLASSIC){Text("Pionki "+state.players[0].name+": "+state.ludoPawns[0].count{it.progress>=40}+"/"+state.pawnCount+" • ❤️ "+state.players[0].hearts,color=Rose);Text("Pionki "+state.players[1].name+": "+state.ludoPawns[1].count{it.progress>=40}+"/"+state.pawnCount+" • ❤️ "+state.players[1].hearts,color=Rose);Text("Liczba pionków na gracza",color=Gold,fontSize=12.sp);Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){FilterChip(selected=state.pawnCount==2,onClick={viewModel.choosePawnCount(2)},label={Text("2 • Szybka gra")});FilterChip(selected=state.pawnCount==4,onClick={viewModel.choosePawnCount(4)},label={Text("4 • Pełna gra")})};if(state.baseAttempts>0)Text("Próby wyjścia z bazy: "+(3-state.baseAttempts)+"/3",color=Gold);if(state.pendingLudoRoll!=null){Text("Wyrzucono "+state.pendingLudoRoll+" — wybierz pionek:",color=Gold);Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){state.movablePawns.forEach{i->Button(onClick={viewModel.movePawn(i)}){Text("Pionek "+(i+1))}}}}}
+  if(state.selectedGame==GameType.LUDO_SPICY||state.selectedGame==GameType.LUDO_CLASSIC)LudoBoard(state,viewModel::movePawn)
   if(state.selectedGame==GameType.PROTOCOL){Text("Faza "+state.protocolPhase+"/4 • Cykl "+state.protocolCycle,color=Rose);Text(if(state.radioSilence)"🤫 Cisza radiowa aktywna" else "🔊 Cisza radiowa wyłączona",color=Gold);Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){OutlinedButton(onClick=viewModel::toggleSilence){Text("Cisza ON/OFF")};OutlinedButton(onClick=viewModel::swapArchitect){Text("Zamień role")}}}
   Button(onClick={viewModel.start()},modifier=Modifier.fillMaxWidth()){Text("Nowa rozgrywka")}
   Button(onClick={viewModel.roll()},modifier=Modifier.fillMaxWidth(),enabled=!state.finished&&state.pendingLudoRoll==null&&state.activeCard==null){Text(when(state.selectedGame){GameType.JOURNEY,GameType.LUDO_SPICY,GameType.LUDO_CLASSIC->"🎲 Rzuć kostką";GameType.WHEEL->"🎡 Zakręć kołem";GameType.PROTOCOL->"Następny krok protokołu"})}
-  if(state.activeCard!=null&&state.selectedGame!=GameType.PROTOCOL){OutlinedButton(onClick={if(state.selectedGame==GameType.JOURNEY)viewModel.finishTurn() else viewModel.dismissCard()},modifier=Modifier.fillMaxWidth()){Text(if(state.selectedGame==GameType.JOURNEY)"Zakończ turę • następny gracz" else "Zamknij kartę")}}
+  if(state.activeCard!=null&&state.selectedGame!=GameType.PROTOCOL){OutlinedButton(onClick={if(state.selectedGame==GameType.JOURNEY||state.selectedGame==GameType.LUDO_SPICY)viewModel.finishTurn() else viewModel.dismissCard()},modifier=Modifier.fillMaxWidth()){Text(if(state.selectedGame==GameType.JOURNEY)"Zakończ turę • następny gracz" else "Zamknij kartę")}}
   if(state.finished)Text("🏆 Rozgrywka zakończona!",color=Gold,fontWeight=FontWeight.Bold)
  }}
- state.activeCard?.let{card->item{PanelCard{Text(card.category.icon+"  "+card.title,color=Gold,fontSize=20.sp,fontWeight=FontWeight.Bold);Text(card.text,color=Color.White,fontSize=16.sp);if(card.seconds>0)CardCountdown(card.id,card.seconds);if(state.selectedGame==GameType.PROTOCOL){Text("Obie osoby mogą w każdej chwili przerwać lub zmienić zadanie.",color=Rose,fontSize=12.sp);OutlinedButton(onClick=viewModel::roll,modifier=Modifier.fillMaxWidth()){Text("Wykonane • następny krok")}}}}}
+ state.activeCard?.let{card->item{PanelCard{Text(card.category.icon+"  "+card.title,color=Gold,fontSize=20.sp,fontWeight=FontWeight.Bold);state.activeCardTarget?.let{target->Text("Wykonuje: "+state.players[target].name,color=Rose,fontSize=12.sp,fontWeight=FontWeight.Bold)};Text(card.text,color=Color.White,fontSize=16.sp);if(card.seconds>0)CardCountdown(card.id,card.seconds);if(state.selectedGame==GameType.PROTOCOL){Text("Obie osoby mogą w każdej chwili przerwać lub zmienić zadanie.",color=Rose,fontSize=12.sp);OutlinedButton(onClick=viewModel::roll,modifier=Modifier.fillMaxWidth()){Text("Wykonane • następny krok")}}}}}
  item{PanelCard{Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween,modifier=Modifier.fillMaxWidth()){Text("Własne karty ("+state.customCards.size+")",color=Gold,fontWeight=FontWeight.Bold);TextButton(onClick={showCardEditor=!showCardEditor}){Text(if(showCardEditor)"Zamknij" else "Dodaj")}}
   if(showCardEditor){OutlinedTextField(cardTitle,{cardTitle=it.take(45)},label={Text("Tytuł karty")},modifier=Modifier.fillMaxWidth());OutlinedTextField(cardText,{cardText=it.take(260)},label={Text("Treść karty")},modifier=Modifier.fillMaxWidth(),minLines=2);CardCategory.values().forEach{c->FilterChip(selected=cardCategory==c,onClick={cardCategory=c},label={Text(c.label)})};Button(onClick={viewModel.addCard(cardTitle,cardText,cardCategory);cardTitle="";cardText=""},modifier=Modifier.fillMaxWidth()){Text("Zapisz kartę")}}
   state.customCards.takeLast(4).forEach{Text("• "+it.title,color=Color.White,fontSize=12.sp)}
@@ -64,19 +64,81 @@ private val Plum=Color(0xFF120816);private val Panel=Color(0xFF2A1433);private v
   }}
  }
 }
-@Composable private fun LudoBoard(state:GameState){
- Column(verticalArrangement=Arrangement.spacedBy(2.dp)){
-  for(row in 0 until 4){Row(horizontalArrangement=Arrangement.spacedBy(2.dp)){
-   for(col in 0 until 10){val index=row*10+col
-    val p1=state.ludoPawns[0].count{it.progress in 0..39&&it.progress==index}
-    val p2=state.ludoPawns[1].count{it.progress in 0..39&&(it.progress+20)%40==index}
-    val content=(if(p1>0)"❤️" else "")+(if(p2>0)"💜" else "")
-    Surface(modifier=Modifier.weight(1f).height(32.dp),shape=RoundedCornerShape(6.dp),color=when{content.isNotEmpty()->Color(0xFF74334F);index%5==0->Color(0xFF49304F);else->Color(0xFF1B1021)}){
-     Box(contentAlignment=Alignment.Center){Column(horizontalAlignment=Alignment.CenterHorizontally){Text((index+1).toString(),fontSize=8.sp,color=Gold);if(content.isNotEmpty())Text(content,fontSize=9.sp)}}}
+@Composable private fun LudoBoard(state:GameState,onMovePawn:(Int)->Unit){
+ val pawnsAt=remember(state.ludoPawns,state.pawnCount){
+  buildMap<Pair<Int,Int>,List<Pair<Int,Int>>>{
+   val mutable=mutableMapOf<Pair<Int,Int>,MutableList<Pair<Int,Int>>>()
+   state.ludoPawns.forEachIndexed{player,pawns->
+    pawns.take(state.pawnCount).forEachIndexed{pawnIndex,pawn->
+     val position=LudoBoardLayout.position(player,pawnIndex,pawn.progress)
+     mutable.getOrPut(position){mutableListOf()}.add(player to pawnIndex)
     }
    }
-  }}
-  Text("Schemat toru 40 pól • baza i domek pionków są pokazane w liczniku postępu.",color=Rose,fontSize=10.sp)
+   mutable.forEach{(position,pawns)->put(position,pawns.toList())}
+  }
+ }
+ val special=mapOf(
+  3 to CardCategory.AFFECTION,6 to CardCategory.QUESTION,9 to CardCategory.CHALLENGE,
+  12 to CardCategory.TOGETHER,15 to CardCategory.AFFECTION,18 to CardCategory.COUPON,
+  23 to CardCategory.AFFECTION,26 to CardCategory.QUESTION,29 to CardCategory.CHALLENGE,
+  32 to CardCategory.TOGETHER,35 to CardCategory.AFFECTION,38 to CardCategory.COUPON
+ )
+ Column(verticalArrangement=Arrangement.spacedBy(4.dp)){
+  for(row in 0..10){
+   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(2.dp)){
+    for(col in 0..10){
+     val coordinate=row to col
+     val trackIndex=LudoBoardLayout.track.indexOf(coordinate)
+     val homeOwner=LudoBoardLayout.homes.indexOfFirst{it.contains(coordinate)}
+     val baseOwner=LudoBoardLayout.bases.indexOfFirst{it.contains(coordinate)}
+     val category=if(state.selectedGame==GameType.LUDO_SPICY)special[trackIndex] else null
+     val color=when{
+      row==5&&col==5->Color(0xFF594044)
+      trackIndex==0->Color(0xFF74334F)
+      trackIndex==20->Color(0xFF493A78)
+      category!=null->Color(0xFF66415A)
+      trackIndex>=0->Color(0xFF35223D)
+      homeOwner==0->Color(0xFF583144)
+      homeOwner==1->Color(0xFF39305F)
+      baseOwner==0->Color(0xFF462837)
+      baseOwner==1->Color(0xFF30294D)
+      else->Color.Transparent
+     }
+     val occupants=pawnsAt[coordinate].orEmpty()
+     Surface(
+      modifier=Modifier.weight(1f).aspectRatio(1f),
+      shape=RoundedCornerShape(4.dp),
+      color=color
+     ){
+      Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
+       when{
+        row==5&&col==5->Text("🏆",fontSize=12.sp)
+        trackIndex==0||trackIndex==20->Text("START",fontSize=6.sp,color=Gold,fontWeight=FontWeight.Bold)
+        category!=null->Text(category.icon,fontSize=10.sp)
+        homeOwner>=0->Text("◆",fontSize=7.sp,color=Gold)
+        baseOwner>=0->Text("•",fontSize=8.sp,color=Gold)
+        trackIndex>=0->Text((trackIndex+1).toString(),fontSize=6.sp,color=Gold)
+       }
+       if(occupants.isNotEmpty()){
+        Row(horizontalArrangement=Arrangement.spacedBy(0.dp),verticalAlignment=Alignment.CenterVertically){
+         occupants.forEach{(player,pawnIndex)->
+          val movable=player==state.currentPlayer&&state.pendingLudoRoll!=null&&state.movablePawns.contains(pawnIndex)
+          if(movable){
+           Surface(onClick={onMovePawn(pawnIndex)},shape=RoundedCornerShape(50),color=if(player==0)Color(0xFFE7839D)else Color(0xFF9A8BE8)){
+            Text(state.players[player].avatar,fontSize=8.sp,modifier=Modifier.padding(1.dp))
+           }
+          }else{
+           Text(state.players[player].avatar,fontSize=8.sp)
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+  Text("Plansza 11×11 • 40 pól toru • 4 pola domku dla każdego gracza.",color=Rose,fontSize=10.sp)
  }
 }
 @Composable private fun CardCountdown(cardId:String,seconds:Int){
