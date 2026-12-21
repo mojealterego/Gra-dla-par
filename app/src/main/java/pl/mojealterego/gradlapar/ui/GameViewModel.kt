@@ -17,6 +17,7 @@ class GameViewModel(private val repository:GameRepository):ViewModel(){
  fun roll(){_state.update{current->when(current.selectedGame){GameType.JOURNEY->GameEngine.rollJourney(current,Random.nextInt(1,7));GameType.LUDO_SPICY,GameType.LUDO_CLASSIC->GameEngine.rollLudo(current,Random.nextInt(1,7));GameType.WHEEL->GameEngine.spinWheel(current);GameType.PROTOCOL->GameEngine.nextProtocolStep(current)}}}
  fun movePawn(index:Int)=_state.update{GameEngine.moveLudoPawn(it,index)}
  fun finishTurn()=_state.update{GameEngine.finishTurn(it)}
+ fun dismissCard()=_state.update{GameEngine.dismissCard(it)}
  fun toggleSilence()=_state.update{GameEngine.toggleRadioSilence(it)}
  fun swapArchitect()=_state.update{GameEngine.switchArchitect(it)}
  fun addCard(title:String,text:String,category:CardCategory){_state.update{GameEngine.addCustomCard(it,title,text,category)};repository.saveCustomCards(_state.value.customCards)}
