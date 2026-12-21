@@ -64,6 +64,7 @@ class GameViewModel(private val repository: GameRepository) : ViewModel() {
     fun skipCard() = mutate { GameEngine.completeActiveCard(it, false) }
     fun dismissCard() = mutate { GameEngine.dismissCard(it) }
     fun toggleSilence() = mutate { GameEngine.toggleRadioSilence(it) }
+    fun setSoundEnabled(enabled: Boolean) = mutate { GameEngine.setSoundEnabled(it, enabled) }
     fun swapArchitect() = mutate { GameEngine.switchArchitect(it) }
     fun triggerProtocolBypass() = mutate { GameEngine.triggerProtocolBypass(it) }
     fun reinitiateProtocolLoop() = mutate { GameEngine.reinitiateProtocolLoop(it) }
