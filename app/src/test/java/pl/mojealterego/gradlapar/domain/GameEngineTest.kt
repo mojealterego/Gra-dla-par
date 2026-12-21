@@ -2,6 +2,8 @@ package pl.mojealterego.gradlapar.domain
 
 import org.junit.Assert.*
 import org.junit.Test
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.random.Random
 
 class GameEngineTest {
@@ -378,6 +380,40 @@ class GameEngineTest {
         state = GameEngine.start(state, GameType.JOURNEY)
         assertEquals(1, state.lastDiceRoll)
         assertEquals(0, state.diceRollCount)
+    }
+
+    @Test fun actionDebouncerAllowsFirstActionAndExactIntervalBoundary() {
+        val gate = ActionDebouncer(300L)
+        assertTrue(gate.tryAcquire(1_000L))
+        assertTrue(gate.tryAcquire(1_300L))
+    }
+
+    @Test fun actionDebouncerRejectsFastAndBackwardsTimestamps() {
+        val gate = ActionDebouncer(300L)
+        assertTrue(gate.tryAcquire(2_000L))
+        assertFalse(gate.tryAcquire(2_299L))
+        assertFalse(gate.tryAcquire(1_900L))
+        assertTrue(gate.tryAcquire(2_300L))
+        gate.reset()
+        assertTrue(gate.tryAcquire(10L))
+    }
+
+    @Test fun actionDebouncerAllowsOnlyOneConcurrentActionAtTheSameInstant() {
+        val gate = ActionDebouncer(300L)
+        val ready = CountDownLatch(32)
+        val start = CountDownLatch(1)
+        val accepted = AtomicInteger(0)
+        val threads = (0 until 32).map {
+            Thread {
+                ready.countDown()
+                start.await()
+                if (gate.tryAcquire(5_000L)) accepted.incrementAndGet()
+            }.apply { start() }
+        }
+        ready.await()
+        start.countDown()
+        threads.forEach { it.join() }
+        assertEquals(1, accepted.get())
     }
 
     @Test fun soundSettingIsPersistedAndCanBeSetIdempotently() {
