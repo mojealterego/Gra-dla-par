@@ -100,15 +100,15 @@ class GameEngineTest {
 
     @Test fun protocolRunsManualBypassAndReinitializesPhaseTwo() {
         var state = GameEngine.start(GameState(), GameType.PROTOCOL)
-        repeat(9) { state = GameEngine.nextProtocolStep(state) }
+        repeat(8) { state = GameEngine.nextProtocolStep(state) }
         assertEquals(3, state.protocolPhase)
-        assertEquals("Wspólny wybór", state.activeCard?.title)
+        assertEquals("Pauza i oddech", state.activeCard?.title)
 
         state = GameEngine.nextProtocolStep(state)
         assertTrue(state.protocolBypassAvailable)
         assertNull(state.activeCard)
-        assertEquals(9, state.players[0].hearts)
-        assertEquals(9, state.players[1].hearts)
+        assertEquals(8, state.players[0].hearts)
+        assertEquals(8, state.players[1].hearts)
 
         state = GameEngine.triggerProtocolBypass(state)
         assertEquals(4, state.protocolPhase)
@@ -124,8 +124,8 @@ class GameEngineTest {
         assertEquals(2, state.protocolCycle)
         assertEquals(1, state.protocolCardIndex)
         assertTrue(state.activeCard?.title?.startsWith("Re-inicjacja:") == true)
-        assertEquals(12, state.players[0].hearts)
-        assertEquals(12, state.players[1].hearts)
+        assertEquals(11, state.players[0].hearts)
+        assertEquals(11, state.players[1].hearts)
     }
 
     @Test fun savedGameRoundTripsAllGameplayStateAndUnicode() {
