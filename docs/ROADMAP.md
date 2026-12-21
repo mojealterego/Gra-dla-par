@@ -46,9 +46,9 @@
 - [x] Bezpieczny fallback dla uszkodzonego zapisu i nieznanej wersji schematu.
 - [x] Migracja zapisu v1/v2/v3/v4/v5/v6 do v7 z domyślnym stanem kostki; zapisywany jest ostatni wynik i licznik rzutów.
 - [ ] Migracje kolejnych wersji lokalnego schematu (obecnie schemat v7).
-- [x] Ochrona rzutów Journey/Ludo przed ponownym wywołaniem, gdy karta lub ruch są już otwarte; debounce 300 ms dla przejścia karty protokołu.
+- [x] Ochrona rzutów Journey/Ludo i kroków protokołu przed szybkimi duplikatami: ActionDebouncer 300 ms, synchronizacja i test równoległych akcji.
 - [ ] Ochrona idempotentna pozostałych szybkich akcji UI i testy ViewModel.
-- [x] Lokalna kompilacja czystej domeny Kotlin/JVM i 39 testów jednostkowych logiki domenowej (stan 21.12.2026; bez Android SDK).
+- [x] Lokalna kompilacja czystej domeny Kotlin/JVM i 42 testy jednostkowe logiki domenowej (stan 21.12.2026; bez Android SDK).
 - [ ] Dalsze testy brzegowe i testy właściwości silnika.
 - [ ] Testy UI i testy instrumentacyjne na emulatorze.
 - [ ] Testy dostępności, TalkBack, kontrastu i rozmiarów ekranu.
