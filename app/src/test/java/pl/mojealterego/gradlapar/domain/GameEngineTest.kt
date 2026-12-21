@@ -171,11 +171,11 @@ class GameEngineTest {
         )
         val active = GameCard(
             "active-1", "Wspólny wybór", "Łączy Was 🌟 — wybierzcie razem.",
-            CardCategory.TOGETHER, Mood.ROMANTIC, 45, false
+            CardCategory.TOGETHER, Mood.ROMANTIC, 45, false, CardEffect.SWAP_POSITIONS, 1
         )
         val custom = GameCard(
             "custom-1", "Nasze pytanie", "Co zapamiętasz z tego wieczoru?",
-            CardCategory.QUESTION, Mood.MIXED, 30, true
+            CardCategory.QUESTION, Mood.MIXED, 30, true, CardEffect.MOVE_FORWARD, 3
         )
         val state = base.copy(
             currentPlayer = 1,
@@ -232,6 +232,106 @@ class GameEngineTest {
         assertNull(restarted.winnerPlayer)
         assertNull(restarted.finalPrize)
         assertFalse(restarted.finished)
+    }
+
+    @Test fun journeySurpriseMoveForwardCanWinImmediately() {
+        val state = GameEngine.start(GameState(), GameType.JOURNEY).copy(
+            journeyPositions = listOf(27, 4),
+            activeCard = GameCard(
+                "twist-forward", "Dwa kroki bliżej", "Ruch do przodu.",
+                CardCategory.SURPRISE, effect = CardEffect.MOVE_FORWARD, effectValue = 2
+            ),
+            activeCardTarget = 0
+        )
+        val resolved = GameEngine.completeActiveCard(state, true)
+        assertEquals(29, resolved.journeyPositions[0])
+        assertTrue(resolved.finished)
+        assertEquals(0, resolved.winnerPlayer)
+        assertNull(resolved.activeCard)
+    }
+
+    @Test fun journeySurpriseExtraRollKeepsCurrentPlayer() {
+        val state = GameEngine.start(GameState(), GameType.JOURNEY).copy(
+            currentPlayer = 1,
+            activeCard = GameCard(
+                "twist-extra", "Dodatkowa szansa", "Rzuć jeszcze raz.",
+                CardCategory.SURPRISE, effect = CardEffect.EXTRA_ROLL
+            ),
+            activeCardTarget = 1
+        )
+        val resolved = GameEngine.completeActiveCard(state, true)
+        assertEquals(1, resolved.currentPlayer)
+        assertFalse(resolved.extraRollPending)
+        assertNull(resolved.activeCard)
+        assertTrue(resolved.status.contains("Bonusowy rzut"))
+    }
+
+    @Test fun journeySurpriseCanPullPartnerToSamePosition() {
+        val state = GameEngine.start(GameState(), GameType.JOURNEY).copy(
+            journeyPositions = listOf(14, 3),
+            activeCard = GameCard(
+                "twist-pull", "Razem na szlaku", "Partner dołącza.",
+                CardCategory.SURPRISE, effect = CardEffect.PULL_PARTNER
+            ),
+            activeCardTarget = 0
+        )
+        val resolved = GameEngine.completeActiveCard(state, true)
+        assertEquals(listOf(14, 14), resolved.journeyPositions)
+        assertEquals(1, resolved.currentPlayer)
+    }
+
+    @Test fun journeySurpriseCanSwapPlayerPositions() {
+        val state = GameEngine.start(GameState(), GameType.JOURNEY).copy(
+            journeyPositions = listOf(5, 23),
+            activeCard = GameCard(
+                "twist-swap", "Zamiana miejsc", "Wymieńcie pozycje.",
+                CardCategory.SURPRISE, effect = CardEffect.SWAP_POSITIONS
+            ),
+            activeCardTarget = 0
+        )
+        val resolved = GameEngine.completeActiveCard(state, true)
+        assertEquals(listOf(23, 5), resolved.journeyPositions)
+    }
+
+    @Test fun journeySurpriseMoveBackAddsTwoHeartsAndNeverGoesBelowZero() {
+        val state = GameEngine.start(GameState(), GameType.JOURNEY).copy(
+            journeyPositions = listOf(1, 0),
+            activeCard = GameCard(
+                "twist-back", "Krok w tył", "Cofnij się.",
+                CardCategory.SURPRISE, effect = CardEffect.MOVE_BACK_WITH_HEARTS, effectValue = 4
+            ),
+            activeCardTarget = 0
+        )
+        val resolved = GameEngine.completeActiveCard(state, true)
+        assertEquals(0, resolved.journeyPositions[0])
+        assertEquals(3, resolved.players[0].hearts)
+    }
+
+    @Test fun journeySurpriseBonusHeartsAreAddedToCardReward() {
+        val state = GameEngine.start(GameState(), GameType.JOURNEY).copy(
+            activeCard = GameCard(
+                "twist-hearts", "Dwa serca", "Bonus.",
+                CardCategory.SURPRISE, effect = CardEffect.BONUS_HEARTS, effectValue = 2
+            ),
+            activeCardTarget = 0
+        )
+        val resolved = GameEngine.completeActiveCard(state, true)
+        assertEquals(3, resolved.players[0].hearts)
+    }
+
+    @Test fun skippingJourneySurpriseDoesNotApplyItsEffect() {
+        val state = GameEngine.start(GameState(), GameType.JOURNEY).copy(
+            journeyPositions = listOf(5, 7),
+            activeCard = GameCard(
+                "twist-skip", "Dodatkowa szansa", "Rzuć jeszcze raz.",
+                CardCategory.SURPRISE, effect = CardEffect.EXTRA_ROLL
+            ),
+            activeCardTarget = 0
+        )
+        val skipped = GameEngine.completeActiveCard(state, false)
+        assertEquals(listOf(5, 7), skipped.journeyPositions)
+        assertEquals(0, skipped.players[0].hearts)
+        assertEquals(1, skipped.currentPlayer)
     }
 
     @Test fun savedGameRejectsUnknownSchemaAndCorruptedData() {
@@ -322,10 +422,10 @@ class GameEngineTest {
         assertNull(moved.activeCard)
     }
 
-    @Test fun savedGameMigratesV1ToV5WithSafeDefaults() {
+    @Test fun savedGameMigratesV1ToV6WithSafeDefaults() {
         val current = GameStateCodec.encode(GameState())
         val legacy = current
-            .replace("schema_version=5", "schema_version=1")
+            .replace("schema_version=6", "schema_version=1")
             .lineSequence()
             .filterNot { line ->
                 line.startsWith("base_attempts=") ||
@@ -336,7 +436,9 @@ class GameEngineTest {
                     line.startsWith("active_card_is_wheel=") ||
                     line.startsWith("protocol_bypass_available=") ||
                     line.startsWith("winner_player=") ||
-                    line.startsWith("final_prize=")
+                    line.startsWith("final_prize=") ||
+                    line.startsWith("active_card.effect=") ||
+                    line.startsWith("active_card.effect_value=")
             }
             .joinToString("\n")
 
