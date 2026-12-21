@@ -92,8 +92,10 @@ object GameHistoryPolicy {
     const val MAX_ENTRIES = 100
 
     fun upsert(existing: List<GameHistoryEntry>, entry: GameHistoryEntry): List<GameHistoryEntry> {
-        require(entry.sessionId.isNotBlank())
+        require(entry.sessionId.isNotBlank() && entry.sessionId.length <= 64)
         require(entry.winnerPlayer in 0..1)
+        require(entry.playerOneHearts >= 0 && entry.playerTwoHearts >= 0)
+        require(entry.completedAtEpochMillis >= 0L)
         val previous = existing.firstOrNull { it.sessionId == entry.sessionId }
         val stableEntry = if (previous == null) entry else entry.copy(
             completedAtEpochMillis = previous.completedAtEpochMillis
