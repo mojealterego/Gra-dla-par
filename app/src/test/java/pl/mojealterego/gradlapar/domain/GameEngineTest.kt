@@ -77,6 +77,65 @@ class GameEngineTest {
         assertEquals(state, GameEngine.moveLudoPawn(state, 9))
     }
 
+    @Test fun historyUpsertIsIdempotentAndPreservesOriginalCompletionTime() {
+        val original = GameHistoryEntry(
+            sessionId = "session-one",
+            selectedGame = GameType.JOURNEY,
+            playerOneName = "A",
+            playerTwoName = "B",
+            playerOneHearts = 4,
+            playerTwoHearts = 2,
+            winnerPlayer = 0,
+            finalPrize = null,
+            completedAtEpochMillis = 100L
+        )
+        val updated = original.copy(finalPrize = "Wybrana nagroda", playerOneHearts = 5, completedAtEpochMillis = 999L)
+        val once = GameHistoryPolicy.upsert(emptyList(), original)
+        val twice = GameHistoryPolicy.upsert(once, updated)
+        assertEquals(1, twice.size)
+        assertEquals(100L, twice.single().completedAtEpochMillis)
+        assertEquals("Wybrana nagroda", twice.single().finalPrize)
+        assertEquals(5, twice.single().playerOneHearts)
+    }
+
+    @Test fun historyIsSortedNewestFirstAndLimitedToOneHundredEntries() {
+        val items = (0..119).map { index ->
+            GameHistoryEntry(
+                sessionId = "history-$index",
+                selectedGame = GameType.values()[index % GameType.values().size],
+                playerOneName = "A",
+                playerTwoName = "B",
+                playerOneHearts = index,
+                playerTwoHearts = 0,
+                winnerPlayer = 0,
+                finalPrize = null,
+                completedAtEpochMillis = index.toLong()
+            )
+        }
+        val bounded = items.fold(emptyList<GameHistoryEntry>()) { acc, item ->
+            GameHistoryPolicy.upsert(acc, item)
+        }
+        assertEquals(100, bounded.size)
+        assertEquals(119L, bounded.first().completedAtEpochMillis)
+        assertEquals(20L, bounded.last().completedAtEpochMillis)
+    }
+
+    @Test fun historyPolicyRejectsInvalidIdentityAndWinnerIndex() {
+        val base = GameHistoryEntry(
+            sessionId = "valid",
+            selectedGame = GameType.WHEEL,
+            playerOneName = "A",
+            playerTwoName = "B",
+            playerOneHearts = 0,
+            playerTwoHearts = 0,
+            winnerPlayer = 0,
+            finalPrize = null,
+            completedAtEpochMillis = 1L
+        )
+        assertTrue(runCatching { GameHistoryPolicy.upsert(emptyList(), base.copy(sessionId = " ")) }.isFailure)
+        assertTrue(runCatching { GameHistoryPolicy.upsert(emptyList(), base.copy(winnerPlayer = 3)) }.isFailure)
+    }
+
     @Test fun wheelStoresSelectedSliceAndIncrementsCounterForRepeatedSlice() {
         var state = GameEngine.start(GameState(), GameType.WHEEL)
         state = GameEngine.spinWheel(state, Random(45), selectedSlice = 6)
@@ -274,6 +333,7 @@ class GameEngineTest {
     @Test fun savedGameRoundTripsAllGameplayStateAndUnicode() {
         val base = GameEngine.start(
             GameState(
+                sessionId = "session-roundtrip-42",
                 players = listOf(Player("Żaneta 🚀", "🌹"), Player("Łukasz", "🌙")),
                 pawnCount = 4
             ),
@@ -610,10 +670,10 @@ class GameEngineTest {
         assertNull(moved.activeCard)
     }
 
-    @Test fun savedGameMigratesV1ToV8WithSafeDefaults() {
+    @Test fun savedGameMigratesV1ToV9WithSafeDefaults() {
         val current = GameStateCodec.encode(GameState())
         val legacy = current
-            .replace("schema_version=8", "schema_version=1")
+            .replace("schema_version=9", "schema_version=1")
             .lineSequence()
             .filterNot { line ->
                 line.startsWith("base_attempts=") ||
@@ -629,6 +689,7 @@ class GameEngineTest {
                     line.startsWith("dice_roll_count=") ||
                     line.startsWith("last_wheel_slice=") ||
                     line.startsWith("wheel_spin_count=") ||
+                    line.startsWith("session_id=") ||
                     line.startsWith("active_card.effect=") ||
                     line.startsWith("active_card.effect_value=")
             }
@@ -649,6 +710,7 @@ class GameEngineTest {
         assertEquals(0, restored?.diceRollCount)
         assertEquals(-1, restored?.lastWheelSlice)
         assertEquals(0, restored?.wheelSpinCount)
+        assertTrue(restored?.sessionId?.isNotBlank() == true)
     }
 
     @Test fun drawingAgainFromOneCategoryDoesNotForgetOtherCategories() {
