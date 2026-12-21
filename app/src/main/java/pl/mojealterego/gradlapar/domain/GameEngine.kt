@@ -135,9 +135,9 @@ object GameEngine {
   val forcedMood=if(slice.spicyMix)Mood.SPICY else null
   val heatBonus=if(slice.bonusHearts>1)15 else 10
   val next=drawForCategory(
-   state,"+Koło Namiętności",random,targetPlayer=state.currentPlayer,
+   state,spicyCategory,"Koło Namiętności",random,targetPlayer=state.currentPlayer,
    forcedMood=forcedMood,bonusHearts=slice.bonusHearts,
-   wheelHeatBonus=heatBonus,wheelEvent=true,explicitCategory=spicyCategory
+   wheelHeatBonus=heatBonus,wheelEvent=true
   )
   return next.copy(status="Koło Namiętności: "+(if(slice.spicyMix)"GORĄCE!" else spicyCategory.label)+" • "+state.players[state.currentPlayer].name)
  }
@@ -172,8 +172,10 @@ object GameEngine {
    val winner=if(players[0].hearts>=players[1].hearts)0 else 1
    return updated.copy(finished=true,status=players[winner].name+" wygrywa Koło Namiętności!")
   }
-  return finishTurn(updated).copy(
-   status=if(completed)updated.status else "Karta pominięta bez nagrody. "+updated.players[1-updated.currentPlayer].name+" — Twoja kolej."
+  val afterTurn=finishTurn(updated)
+  return if(completed)afterTurn else afterTurn.copy(
+   status=if(afterTurn.extraRollPending)"Karta pominięta bez nagrody. "+afterTurn.players[afterTurn.currentPlayer].name+" rzuca ponownie."
+   else "Karta pominięta bez nagrody. Teraz gra "+afterTurn.players[afterTurn.currentPlayer].name+"."
   )
  }
  fun nextProtocolStep(state:GameState):GameState {if(state.selectedGame!=GameType.PROTOCOL||state.finished)return state;val deck=protocolDeck[state.protocolPhase-1];val step=deck[state.protocolCardIndex.coerceIn(deck.indices)];val card=GameCard("protocol-"+state.protocolCycle+"-"+state.protocolPhase+"-"+state.protocolCardIndex,step.title,step.text,CardCategory.CHALLENGE,Mood.MIXED,step.seconds);val index=state.protocolCardIndex+1;val phase=if(index>=deck.size)state.protocolPhase+1 else state.protocolPhase;return if(phase>4)state.copy(protocolPhase=1,protocolCardIndex=0,protocolCycle=state.protocolCycle+1,activeCard=card,status="Zakończono cykl. Możecie rozpocząć kolejny.") else state.copy(protocolPhase=phase,protocolCardIndex=if(phase==state.protocolPhase)index else 0,activeCard=card,status="Faza "+step.phase+": "+step.title)}
