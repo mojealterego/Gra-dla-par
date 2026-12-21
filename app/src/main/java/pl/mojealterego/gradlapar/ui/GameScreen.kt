@@ -2,6 +2,11 @@ package pl.mojealterego.gradlapar.ui
 import android.media.AudioManager
 import android.media.ToneGenerator
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -24,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlin.math.ceil
 import pl.mojealterego.gradlapar.domain.*
 private val Plum=Color(0xFF120816);private val Panel=Color(0xFF2A1433);private val Rose=Color(0xFFE89BA8);private val Gold=Color(0xFFF5C2C7)
 @Composable fun GameScreen(viewModel:GameViewModel){
@@ -58,7 +64,25 @@ private val Plum=Color(0xFF120816);private val Panel=Color(0xFF2A1433);private v
   if(state.selectedGame==GameType.LUDO_SPICY||state.selectedGame==GameType.LUDO_CLASSIC){Text("Pionki "+state.players[0].name+": "+state.ludoPawns[0].count{it.progress>=40}+"/"+state.pawnCount+" • ❤️ "+state.players[0].hearts,color=Rose);Text("Pionki "+state.players[1].name+": "+state.ludoPawns[1].count{it.progress>=40}+"/"+state.pawnCount+" • ❤️ "+state.players[1].hearts,color=Rose);Text("Liczba pionków na gracza",color=Gold,fontSize=12.sp);Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){FilterChip(selected=state.pawnCount==2,onClick={viewModel.choosePawnCount(2)},label={Text("2 • Szybka gra")});FilterChip(selected=state.pawnCount==4,onClick={viewModel.choosePawnCount(4)},label={Text("4 • Pełna gra")})};if(state.baseAttempts>0)Text("Próby wyjścia z bazy: "+(3-state.baseAttempts)+"/3",color=Gold);if(state.pendingLudoRoll!=null){Text("Wyrzucono "+state.pendingLudoRoll+" — wybierz pionek:",color=Gold);Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){state.movablePawns.forEach{i->Button(onClick={viewModel.movePawn(i)}){Text("Pionek "+(i+1))}}}}}
   if(state.selectedGame==GameType.LUDO_SPICY||state.selectedGame==GameType.LUDO_CLASSIC)DiceDisplay(state.lastDiceRoll,state.diceRollCount)
   if(state.selectedGame==GameType.LUDO_SPICY||state.selectedGame==GameType.LUDO_CLASSIC)LudoBoard(state,viewModel::movePawn)
-  if(state.selectedGame==GameType.PROTOCOL){Text("Faza "+state.protocolPhase+"/4 • Cykl "+state.protocolCycle,color=Rose);Text("Architekt: "+state.players[state.architectPlayer].name+" • Odbiorca: "+state.players[1-state.architectPlayer].name,color=Rose,fontSize=12.sp);Text(if(state.radioSilence)"🤫 Cisza radiowa aktywna" else "🔊 Cisza radiowa wyłączona",color=Gold);Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){OutlinedButton(onClick=viewModel::toggleSilence){Text("Cisza ON/OFF")};OutlinedButton(onClick=viewModel::swapArchitect){Text("Zamień role")}};if(state.protocolPhase==3&&(state.activeCard!=null||state.protocolBypassAvailable)){Button(onClick=viewModel::triggerProtocolBypass,modifier=Modifier.fillMaxWidth()){Text("⚡ Uruchom Bypass")}};if(state.protocolPhase==4){OutlinedButton(onClick=viewModel::reinitiateProtocolLoop,modifier=Modifier.fillMaxWidth()){Text("♾️ Re-inicjuj pętlę teraz")}}}
+  if(state.selectedGame==GameType.PROTOCOL){
+   Text("Faza "+state.protocolPhase+"/4 • Cykl "+state.protocolCycle,color=Rose)
+   Text("Architekt: "+state.players[state.architectPlayer].name+" • Odbiorca: "+state.players[1-state.architectPlayer].name,color=Rose,fontSize=12.sp)
+   Text(if(state.radioSilence)"🤫 Cisza radiowa aktywna" else "🔊 Cisza radiowa wyłączona",color=Gold)
+   Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+    OutlinedButton(onClick=viewModel::toggleSilence){Text("Cisza ON/OFF")}
+    OutlinedButton(onClick=viewModel::swapArchitect){Text("Zamień role")}
+   }
+   ProtocolRhythm(state.protocolPhase,state.radioSilence)
+   if(state.protocolPhase==3&&(state.activeCard!=null||state.protocolBypassAvailable)){
+    Button(onClick=viewModel::triggerProtocolBypass,modifier=Modifier.fillMaxWidth()){Text("⚡ Uruchom Bypass")}
+   }
+   if(state.protocolPhase==4){
+    OutlinedButton(onClick=viewModel::reinitiateProtocolLoop,modifier=Modifier.fillMaxWidth()){Text("♾️ Re-inicjuj pętlę teraz")}
+   }
+   OutlinedButton(onClick=viewModel::finishProtocolSession,modifier=Modifier.fillMaxWidth()){
+    Text("Zakończ sesję i podsumuj wynik")
+   }
+  }
   Button(onClick={viewModel.start()},modifier=Modifier.fillMaxWidth()){Text("Nowa rozgrywka")}
   Button(onClick={if(state.soundEnabled)haptic.performHapticFeedback(HapticFeedbackType.LongPress);viewModel.roll()},modifier=Modifier.fillMaxWidth(),enabled=!state.finished&&state.pendingLudoRoll==null&&state.activeCard==null&&!(state.selectedGame==GameType.PROTOCOL&&state.protocolBypassAvailable)){Text(when(state.selectedGame){GameType.JOURNEY,GameType.LUDO_SPICY,GameType.LUDO_CLASSIC->"🎲 Rzuć kostką";GameType.WHEEL->"🎡 Zakręć kołem";GameType.PROTOCOL->"Następny krok protokołu"})}
   if(state.finished){
@@ -68,7 +92,7 @@ private val Plum=Color(0xFF120816);private val Panel=Color(0xFF2A1433);private v
    GameEngine.finalPrizes.forEach{prize->OutlinedButton(onClick={viewModel.chooseFinalPrize(prize)},modifier=Modifier.fillMaxWidth()){Text((if(state.finalPrize==prize)"✓ " else "")+prize,color=if(state.finalPrize==prize)Gold else Color.White)}}
    state.finalPrize?.let{Text("Wybrana nagroda: "+it,color=Gold,fontWeight=FontWeight.Bold)}
   }
- state.activeCard?.let{card->item{PanelCard{Text(card.category.icon+"  "+card.title,color=Gold,fontSize=20.sp,fontWeight=FontWeight.Bold);state.activeCardTarget?.let{target->Text("Wykonuje: "+state.players[target].name,color=Rose,fontSize=12.sp,fontWeight=FontWeight.Bold)};Text(card.text,color=Color.White,fontSize=16.sp);if(card.seconds>0)CardCountdown(card.id,card.seconds){if(state.soundEnabled){haptic.performHapticFeedback(HapticFeedbackType.LongPress);runCatching{toneGenerator?.startTone(ToneGenerator.TONE_PROP_ACK,180)}}};if(state.selectedGame==GameType.PROTOCOL){Text("Obie osoby mogą w każdej chwili przerwać lub zmienić zadanie.",color=Rose,fontSize=12.sp);OutlinedButton(onClick={if(state.soundEnabled)haptic.performHapticFeedback(HapticFeedbackType.LongPress);viewModel.roll()},modifier=Modifier.fillMaxWidth()){Text("Wykonane • następny krok")}}else{Button(onClick={if(state.soundEnabled)haptic.performHapticFeedback(HapticFeedbackType.LongPress);viewModel.completeCard()},modifier=Modifier.fillMaxWidth()){Text(if(card.category==CardCategory.COUPON)"Odbierz kupon (+"+state.activeCardBonusHearts+" ❤️)" else if(card.category==CardCategory.TOGETHER)"Wykonaliśmy razem (+"+state.activeCardBonusHearts+" ❤️ dla każdego)" else "Wykonane (+"+state.activeCardBonusHearts+" ❤️)")};if(card.category!=CardCategory.COUPON){OutlinedButton(onClick={if(state.soundEnabled)haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove);viewModel.skipCard()},modifier=Modifier.fillMaxWidth()){Text("Pomiń • bez nagrody")}}}}}}
+ state.activeCard?.let{card->item{PanelCard{Text(card.category.icon+"  "+card.title,color=Gold,fontSize=20.sp,fontWeight=FontWeight.Bold);state.activeCardTarget?.let{target->Text("Wykonuje: "+state.players[target].name,color=Rose,fontSize=12.sp,fontWeight=FontWeight.Bold)};Text(card.text,color=Color.White,fontSize=16.sp);if(card.seconds>0)CardCountdown(card.id,card.seconds,autoStart=state.selectedGame==GameType.PROTOCOL&&state.protocolPhase==4){if(state.soundEnabled){haptic.performHapticFeedback(HapticFeedbackType.LongPress);runCatching{toneGenerator?.startTone(ToneGenerator.TONE_PROP_ACK,180)}};if(state.selectedGame==GameType.PROTOCOL&&state.protocolPhase==4)viewModel.roll()};if(state.selectedGame==GameType.PROTOCOL){Text("Obie osoby mogą w każdej chwili przerwać, pominąć lub zmienić zadanie.",color=Rose,fontSize=12.sp);OutlinedButton(onClick={if(state.soundEnabled)haptic.performHapticFeedback(HapticFeedbackType.LongPress);viewModel.roll()},modifier=Modifier.fillMaxWidth()){Text("Wykonane • następny krok")};OutlinedButton(onClick=viewModel::skipProtocolStep,modifier=Modifier.fillMaxWidth()){Text("Pomiń krok • bez punktu")}}else{Button(onClick={if(state.soundEnabled)haptic.performHapticFeedback(HapticFeedbackType.LongPress);viewModel.completeCard()},modifier=Modifier.fillMaxWidth()){Text(if(card.category==CardCategory.COUPON)"Odbierz kupon (+"+state.activeCardBonusHearts+" ❤️)" else if(card.category==CardCategory.TOGETHER)"Wykonaliśmy razem (+"+state.activeCardBonusHearts+" ❤️ dla każdego)" else "Wykonane (+"+state.activeCardBonusHearts+" ❤️)")};if(card.category!=CardCategory.COUPON){OutlinedButton(onClick={if(state.soundEnabled)haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove);viewModel.skipCard()},modifier=Modifier.fillMaxWidth()){Text("Pomiń • bez nagrody")}}}}}}
  item{PanelCard{Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween,modifier=Modifier.fillMaxWidth()){Text("Własne karty ("+state.customCards.size+")",color=Gold,fontWeight=FontWeight.Bold);TextButton(onClick={showCardEditor=!showCardEditor}){Text(if(showCardEditor)"Zamknij" else "Dodaj")}}
   if(showCardEditor){OutlinedTextField(cardTitle,{cardTitle=it.take(45)},label={Text("Tytuł karty")},modifier=Modifier.fillMaxWidth());OutlinedTextField(cardText,{cardText=it.take(260)},label={Text("Treść karty")},modifier=Modifier.fillMaxWidth(),minLines=2);CardCategory.values().forEach{c->FilterChip(selected=cardCategory==c,onClick={cardCategory=c},label={Text(c.label)})};Button(onClick={viewModel.addCard(cardTitle,cardText,cardCategory);cardTitle="";cardText=""},modifier=Modifier.fillMaxWidth()){Text("Zapisz kartę")}}
   state.customCards.takeLast(4).forEach{Text("• "+it.title,color=Color.White,fontSize=12.sp)}
@@ -270,16 +294,49 @@ private val Plum=Color(0xFF120816);private val Panel=Color(0xFF2A1433);private v
   }
  }
 }
-@Composable private fun CardCountdown(cardId:String,seconds:Int,onFinished:()->Unit){
+@Composable private fun ProtocolRhythm(phase:Int,radioSilence:Boolean){
+ val ctMode=phase==2
+ val transition=rememberInfiniteTransition(label="protocol-rhythm")
+ val progress by transition.animateFloat(
+  initialValue=0f,
+  targetValue=1f,
+  animationSpec=if(ctMode) infiniteRepeatable(animation=tween(5000,easing=LinearEasing),repeatMode=RepeatMode.Reverse)
+   else infiniteRepeatable(animation=tween(12000,easing=LinearEasing),repeatMode=RepeatMode.Restart),
+  label="protocol-rhythm-progress"
+ )
+ PanelCard{
+  Text(if(ctMode)"Prowadnica ruchu • równomierne tempo" else "Wizualny metronom • rytm 6s / 6s",color=Gold,fontWeight=FontWeight.Bold)
+  if(ctMode){
+   LinearProgressIndicator(progress={progress},modifier=Modifier.fillMaxWidth())
+   Text(if(progress<0.5f)"Ruch w kierunku dłoni" else "Powrót do punktu startowego",color=Rose,fontSize=12.sp)
+  }else{
+   val inhale=progress<0.5f
+   val breathProgress=if(inhale)progress*2f else (1f-progress)*2f
+   val remaining=if(inhale)ceil((0.5f-progress)*12f).toInt().coerceIn(1,6) else ceil((1f-progress)*12f).toInt().coerceIn(1,6)
+   Box(Modifier.fillMaxWidth().height(62.dp),contentAlignment=Alignment.Center){
+    Surface(
+     modifier=Modifier.size(46.dp).graphicsLayer(scaleX=0.85f+0.3f*breathProgress,scaleY=0.85f+0.3f*breathProgress),
+     shape=CircleShape,
+     color=Color(0xFF74334F),
+     shadowElevation=5.dp
+    ){Box(contentAlignment=Alignment.Center){Text(remaining.toString(),color=Color.White,fontWeight=FontWeight.Bold)}}
+   }
+   Text(if(inhale)"WDECH • $remaining s" else "WYDECH • $remaining s",color=Rose,fontWeight=FontWeight.Bold)
+  }
+  Text(if(radioSilence)"Wskaźnik wizualny • cisza radiowa" else "Wskaźnik wizualny • bez dźwięku",color=Rose,fontSize=10.sp)
+ }
+}
+
+@Composable private fun CardCountdown(cardId:String,seconds:Int,autoStart:Boolean=false,onFinished:()->Unit){
  val latestOnFinished by rememberUpdatedState(onFinished)
  var remaining by remember(cardId){mutableIntStateOf(seconds)}
- var running by remember(cardId){mutableStateOf(false)}
+ var running by remember(cardId,autoStart){mutableStateOf(autoStart)}
  LaunchedEffect(running,remaining){if(running&&remaining>0){kotlinx.coroutines.delay(1000);if(remaining<=1){remaining=0;running=false;latestOnFinished()}else{remaining-=1}}}
  Column(verticalArrangement=Arrangement.spacedBy(6.dp)){
   Text("⏱ Pozostało: "+(remaining/60).toString().padStart(2,'0')+":"+(remaining%60).toString().padStart(2,'0'),color=Rose,fontWeight=FontWeight.Bold)
   Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
    Button(onClick={running=!running},enabled=remaining>0){Text(if(running)"Pauza" else "Start")}
-   OutlinedButton(onClick={running=false;remaining=seconds}){Text("Reset")}
+   OutlinedButton(onClick={running=autoStart;remaining=seconds}){Text("Reset")}
   }
  }
 }
