@@ -1,5 +1,7 @@
 package pl.mojealterego.gradlapar.domain
 
+import java.util.UUID
+
 enum class GameType(val title: String, val icon: String) {
     JOURNEY("Podróż we Dwoje", "🗺️"),
     LUDO_SPICY("Chińczyk dla Par", "🎯"),
@@ -34,6 +36,7 @@ data class GameCard(
 data class Pawn(val progress: Int = -1)
 data class ProtocolStep(val title: String, val text: String, val seconds: Int, val phase: Int)
 data class GameState(
+    val sessionId: String = UUID.randomUUID().toString(),
     val selectedGame: GameType = GameType.JOURNEY,
     val mood: Mood = Mood.MIXED,
     val players: List<Player> = listOf(Player("Ona", "❤️"), Player("On", "🌙")),
@@ -71,3 +74,32 @@ data class GameState(
     val finalPrize: String? = null,
     val finished: Boolean = false
 )
+
+
+data class GameHistoryEntry(
+    val sessionId: String,
+    val selectedGame: GameType,
+    val playerOneName: String,
+    val playerTwoName: String,
+    val playerOneHearts: Int,
+    val playerTwoHearts: Int,
+    val winnerPlayer: Int,
+    val finalPrize: String?,
+    val completedAtEpochMillis: Long
+)
+
+object GameHistoryPolicy {
+    const val MAX_ENTRIES = 100
+
+    fun upsert(existing: List<GameHistoryEntry>, entry: GameHistoryEntry): List<GameHistoryEntry> {
+        require(entry.sessionId.isNotBlank())
+        require(entry.winnerPlayer in 0..1)
+        val previous = existing.firstOrNull { it.sessionId == entry.sessionId }
+        val stableEntry = if (previous == null) entry else entry.copy(
+            completedAtEpochMillis = previous.completedAtEpochMillis
+        )
+        return (existing.filterNot { it.sessionId == entry.sessionId } + stableEntry)
+            .sortedByDescending { it.completedAtEpochMillis }
+            .take(MAX_ENTRIES)
+    }
+}
