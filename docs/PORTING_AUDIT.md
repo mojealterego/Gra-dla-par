@@ -33,12 +33,12 @@ W skrypcie używane są identyfikatory `BOARD_LAYOUT`, `TILE_STYLES` i `CARDS_DB
 
 ### Otwarte ograniczenia
 - Brak definicji `BOARD_LAYOUT`, `TILE_STYLES` i `CARDS_DB` w dostarczonym HTML oznacza, że nie można potwierdzić zgodności planszy Journey, stylów pól ani pełnej liczby i treści kart z nieobecną bazą źródłową.
-- Plansza Journey jest obecnie uproszczona, bez animacji przesuwania pionków.
+- Plansza Journey jest układem zastępczym 5×6 i ma animowane znaczniki; animacje są płynnym przejściem między pozycjami, nie animacją poszczególnych kroków rzutu.
 - Plansza Ludo jest wizualizowana bez animacji ruchu i animowanej kostki.
 - Timery kart mają kontrolę start/pauza/reset w interfejsie, ale nie mają jeszcze powiadomień dźwiękowych.
 - Efekty dźwiękowe i wibracje nie są jeszcze podłączone.
 - Brakuje historii wcześniejszych rozgrywek.
-- Pełny build Androida, testy Compose/instrumentacyjne i test na urządzeniu wymagają Gradle oraz Android SDK; nie są potwierdzone w tym środowisku.
+- Gradle Wrapper 8.9 jest w repo i zgodny z AGP 8.7.3. Pełny build Androida, testy Compose/instrumentacyjne i test na urządzeniu nadal wymagają dostępnego Android SDK; nie są potwierdzone w tym środowisku.
 
 ## Weryfikacja dostępna lokalnie
 - Czyste moduły domenowe Kotlin/JVM były kompilowane przez `kotlinc`.
