@@ -139,72 +139,50 @@ private val Plum=Color(0xFF120816);private val Panel=Color(0xFF2A1433);private v
  }
 }
 @Composable private fun LudoBoard(state:GameState,onMovePawn:(Int)->Unit){
- val pawnsAt=remember(state.ludoPawns,state.pawnCount){
-  buildMap<Pair<Int,Int>,List<Pair<Int,Int>>>{
-   val mutable=mutableMapOf<Pair<Int,Int>,MutableList<Pair<Int,Int>>>()
-   state.ludoPawns.forEachIndexed{player,pawns->
-    pawns.take(state.pawnCount).forEachIndexed{pawnIndex,pawn->
-     val position=LudoBoardLayout.position(player,pawnIndex,pawn.progress)
-     mutable.getOrPut(position){mutableListOf()}.add(player to pawnIndex)
-    }
-   }
-   mutable.forEach{(position,pawns)->put(position,pawns.toList())}
-  }
- }
  val special=mapOf(
   3 to CardCategory.AFFECTION,6 to CardCategory.QUESTION,9 to CardCategory.CHALLENGE,
   12 to CardCategory.TOGETHER,15 to CardCategory.AFFECTION,18 to CardCategory.COUPON,
   23 to CardCategory.AFFECTION,26 to CardCategory.QUESTION,29 to CardCategory.CHALLENGE,
   32 to CardCategory.TOGETHER,35 to CardCategory.AFFECTION,38 to CardCategory.COUPON
  )
- Column(verticalArrangement=Arrangement.spacedBy(4.dp)){
-  for(row in 0..10){
-   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(2.dp)){
-    for(col in 0..10){
-     val coordinate=row to col
-     val trackIndex=LudoBoardLayout.track.indexOf(coordinate)
-     val homeOwner=LudoBoardLayout.homes.indexOfFirst{it.contains(coordinate)}
-     val baseOwner=LudoBoardLayout.bases.indexOfFirst{it.contains(coordinate)}
-     val category=if(state.selectedGame==GameType.LUDO_SPICY)special[trackIndex] else null
-     val color=when{
-      row==5&&col==5->Color(0xFF594044)
-      trackIndex==0->Color(0xFF74334F)
-      trackIndex==20->Color(0xFF493A78)
-      category!=null->Color(0xFF66415A)
-      trackIndex>=0->Color(0xFF35223D)
-      homeOwner==0->Color(0xFF583144)
-      homeOwner==1->Color(0xFF39305F)
-      baseOwner==0->Color(0xFF462837)
-      baseOwner==1->Color(0xFF30294D)
-      else->Color.Transparent
-     }
-     val occupants=pawnsAt[coordinate].orEmpty()
-     Surface(
-      modifier=Modifier.weight(1f).aspectRatio(1f),
-      shape=RoundedCornerShape(4.dp),
-      color=color
-     ){
-      Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
-       when{
-        row==5&&col==5->Text("🏆",fontSize=12.sp)
-        trackIndex==0||trackIndex==20->Text("START",fontSize=6.sp,color=Gold,fontWeight=FontWeight.Bold)
-        category!=null->Text(category.icon,fontSize=10.sp)
-        homeOwner>=0->Text("◆",fontSize=7.sp,color=Gold)
-        baseOwner>=0->Text("•",fontSize=8.sp,color=Gold)
-        trackIndex>=0->Text((trackIndex+1).toString(),fontSize=6.sp,color=Gold)
-       }
-       if(occupants.isNotEmpty()){
-        Row(horizontalArrangement=Arrangement.spacedBy(0.dp),verticalAlignment=Alignment.CenterVertically){
-         occupants.forEach{(player,pawnIndex)->
-          val movable=player==state.currentPlayer&&state.pendingLudoRoll!=null&&state.movablePawns.contains(pawnIndex)
-          if(movable){
-           Surface(onClick={onMovePawn(pawnIndex)},shape=RoundedCornerShape(50),color=if(player==0)Color(0xFFE7839D)else Color(0xFF9A8BE8)){
-            Text(state.players[player].avatar,fontSize=8.sp,modifier=Modifier.padding(1.dp))
-           }
-          }else{
-           Text(state.players[player].avatar,fontSize=8.sp)
-          }
-         }
+ BoxWithConstraints(Modifier.fillMaxWidth()){
+  val horizontalGap=2.dp
+  val verticalGap=4.dp
+  val cellSize=(maxWidth-horizontalGap*10)/11
+  Column(verticalArrangement=Arrangement.spacedBy(verticalGap)){
+   for(row in 0..10){
+    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(horizontalGap)){
+     for(col in 0..10){
+      val coordinate=row to col
+      val trackIndex=LudoBoardLayout.track.indexOf(coordinate)
+      val homeOwner=LudoBoardLayout.homes.indexOfFirst{it.contains(coordinate)}
+      val baseOwner=LudoBoardLayout.bases.indexOfFirst{it.contains(coordinate)}
+      val category=if(state.selectedGame==GameType.LUDO_SPICY)special[trackIndex] else null
+      val color=when{
+       row==5&&col==5->Color(0xFF594044)
+       trackIndex==0->Color(0xFF74334F)
+       trackIndex==20->Color(0xFF493A78)
+       category!=null->Color(0xFF66415A)
+       trackIndex>=0->Color(0xFF35223D)
+       homeOwner==0->Color(0xFF583144)
+       homeOwner==1->Color(0xFF39305F)
+       baseOwner==0->Color(0xFF462837)
+       baseOwner==1->Color(0xFF30294D)
+       else->Color.Transparent
+      }
+      Surface(
+       modifier=Modifier.weight(1f).aspectRatio(1f),
+       shape=RoundedCornerShape(4.dp),
+       color=color
+      ){
+       Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
+        when{
+         row==5&&col==5->Text("🏆",fontSize=12.sp)
+         trackIndex==0||trackIndex==20->Text("START",fontSize=6.sp,color=Gold,fontWeight=FontWeight.Bold)
+         category!=null->Text(category.icon,fontSize=10.sp)
+         homeOwner>=0->Text("◆",fontSize=7.sp,color=Gold)
+         baseOwner>=0->Text("•",fontSize=8.sp,color=Gold)
+         trackIndex>=0->Text((trackIndex+1).toString(),fontSize=6.sp,color=Gold)
         }
        }
       }
@@ -212,7 +190,52 @@ private val Plum=Color(0xFF120816);private val Panel=Color(0xFF2A1433);private v
     }
    }
   }
-  Text("Plansza 11×11 • 40 pól toru • 4 pola domku dla każdego gracza.",color=Rose,fontSize=10.sp)
+  state.ludoPawns.forEachIndexed{player,pawns->
+   pawns.take(state.pawnCount).forEachIndexed{pawnIndex,pawn->
+    val position=LudoBoardLayout.position(player,pawnIndex,pawn.progress)
+    val x=(cellSize+horizontalGap)*position.second+(cellSize-20.dp)/2
+    val y=(cellSize+verticalGap)*position.first+(cellSize-20.dp)/2
+    val movable=player==state.currentPlayer&&state.pendingLudoRoll!=null&&state.movablePawns.contains(pawnIndex)
+    AnimatedLudoPawn(player,pawnIndex,state.players[player].avatar,x,y,movable,state.soundEnabled,onMovePawn)
+   }
+  }
+ }
+ Text("Plansza 11×11 • 40 pól toru • 4 pola domku dla każdego gracza.",color=Rose,fontSize=10.sp)
+}
+
+@Composable private fun AnimatedLudoPawn(
+ player:Int,
+ pawnIndex:Int,
+ avatar:String,
+ targetX:androidx.compose.ui.unit.Dp,
+ targetY:androidx.compose.ui.unit.Dp,
+ movable:Boolean,
+ feedbackEnabled:Boolean,
+ onMovePawn:(Int)->Unit
+){
+ val x by animateDpAsState(targetX,animationSpec=tween(300),label="ludo-player-$player-pawn-$pawnIndex-x")
+ val y by animateDpAsState(targetY,animationSpec=tween(300),label="ludo-player-$player-pawn-$pawnIndex-y")
+ val haptic=androidx.compose.ui.platform.LocalHapticFeedback.current
+ val modifier=Modifier.offset(x=x,y=y).size(20.dp).zIndex(if(movable)5f else 3f)
+ if(movable){
+  Surface(
+   onClick={if(feedbackEnabled)haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress);onMovePawn(pawnIndex)},
+   modifier=modifier.border(1.dp,Gold,CircleShape),
+   shape=CircleShape,
+   color=if(player==0)Color(0xFFE7839D)else Color(0xFF9A8BE8),
+   shadowElevation=8.dp
+  ){
+   Box(contentAlignment=Alignment.Center){Text(avatar,fontSize=11.sp)}
+  }
+ }else{
+  Surface(
+   modifier=modifier.border(1.dp,Color(0xFF2A1433),CircleShape),
+   shape=CircleShape,
+   color=if(player==0)Color(0xFFE7839D)else Color(0xFF9A8BE8),
+   shadowElevation=2.dp
+  ){
+   Box(contentAlignment=Alignment.Center){Text(avatar,fontSize=11.sp)}
+  }
  }
 }
 @Composable private fun CardCountdown(cardId:String,seconds:Int,onFinished:()->Unit){
