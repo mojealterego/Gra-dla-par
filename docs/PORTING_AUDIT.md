@@ -34,7 +34,7 @@ W skrypcie używane są identyfikatory `BOARD_LAYOUT`, `TILE_STYLES` i `CARDS_DB
 ### Otwarte ograniczenia
 - Brak definicji `BOARD_LAYOUT`, `TILE_STYLES` i `CARDS_DB` w dostarczonym HTML oznacza, że nie można potwierdzić zgodności planszy Journey, stylów pól ani pełnej liczby i treści kart z nieobecną bazą źródłową.
 - Plansza Journey jest układem zastępczym 5×6 i ma animowane znaczniki; animacje są płynnym przejściem między pozycjami, nie animacją poszczególnych kroków rzutu.
-- Plansza Ludo jest wizualizowana bez animacji ruchu i animowanej kostki.
+- Pionki Ludo mają płynną animację między bazą, torem i domkiem; animacja samej kostki pozostaje otwarta.
 - Timery kart mają kontrolę start/pauza/reset oraz sygnał dźwiękowy i haptyczny na końcu odliczania; sygnały zdarzeń i finału są generowane lokalnie przez ToneGenerator.
 - Dźwięk i wibracje mają wspólny przełącznik zapisany w GameState; wibracje korzystają z Compose HapticFeedback bez dodatkowych uprawnień.
 - Brakuje historii wcześniejszych rozgrywek.
