@@ -234,6 +234,22 @@ class GameEngineTest {
         assertFalse(restarted.finished)
     }
 
+    @Test fun journeyRollCannotReplaceAnOpenCard() {
+        val state = GameEngine.start(GameState(), GameType.JOURNEY).copy(
+            activeCard = GameCard("one-card", "Karta", "Dokończ ją.", CardCategory.QUESTION),
+            journeyPositions = listOf(4, 1)
+        )
+        assertEquals(state, GameEngine.rollJourney(state, 6, Random(17)))
+    }
+
+    @Test fun ludoRollCannotOverwriteAnExistingPendingMove() {
+        val state = GameEngine.start(GameState(), GameType.LUDO_CLASSIC)
+        val pending = GameEngine.rollLudo(state, 6)
+        assertEquals(pending, GameEngine.rollLudo(pending, 2))
+        assertEquals(6, pending.pendingLudoRoll)
+        assertEquals(listOf(0, 1), pending.movablePawns)
+    }
+
     @Test fun journeySurpriseMoveForwardCanWinImmediately() {
         val state = GameEngine.start(GameState(), GameType.JOURNEY).copy(
             journeyPositions = listOf(27, 4),
