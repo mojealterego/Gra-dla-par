@@ -26,7 +26,8 @@ W skrypcie używane są identyfikatory `BOARD_LAYOUT`, `TILE_STYLES` i `CARDS_DB
 - Koło Namiętności z ośmioma wariantami, nagrodami ×1/×2 i rozliczeniem termometru po wykonaniu zadania.
 - Karty-niespodzianki Journey z sześcioma efektami gameplay: MOVE_FORWARD, EXTRA_ROLL, BONUS_HEARTS, PULL_PARTNER, MOVE_BACK_WITH_HEARTS i SWAP_POSITIONS.
 - Ochrona przed ponownym rzutem Journey/Ludo, gdy trwa rozstrzygnięcie; ActionDebouncer 300 ms w ViewModel; test równoległych zdarzeń i granicy interwału.
-- Architektura Intymności: przełączanie ról, cisza radiowa, timer karty, Bypass i rotacyjne karty re-inicjacji.
+- Architektura Intymności: przełączanie ról, cisza radiowa, pomijanie kroków bez nagrody, jawne zakończenie i punktacja sesji.
+- Protokołowe timery faz 1–4, automatyczny 180-sekundowy Bypass z trzema krokami, ręczna re-inicjacja i wizualny rytm oddechowy 6/6 / prowadnica ruchu.
 - Karty, kupony, własne wpisy i ekrany podsumowania rozgrywki.
 - Zapis offline-first całego stanu sesji w SharedPreferences, migracje schematu v1–v7 z metadanymi efektów kart i testy odtwarzania danych Unicode i efektów kart.
 - Ekran finału z wyborem jednej z czterech nagród głównych.
@@ -43,6 +44,7 @@ W skrypcie używane są identyfikatory `BOARD_LAYOUT`, `TILE_STYLES` i `CARDS_DB
 ## Weryfikacja dostępna lokalnie
 - Czyste moduły domenowe Kotlin/JVM były kompilowane przez `kotlinc`.
 - Testy domenowe uruchamiano przez lekki runner kompatybilny z używanymi asercjami JUnit; nie jest to uruchomienie Gradle/JUnit z projektu.
+- Ostatnia weryfikacja obejmuje pełną sekwencję fazy 3, czasy kart, przejście Bypassu i zakończenie sesji.
 - Odrębne scenariusze symulacyjne domeny sprawdzają przejścia stanów i reguły.
-- Wyniki ostatniego lokalnego uruchomienia: 42/42 metod testowych oraz 21/21 scenariuszy symulacyjnych.
+- Wyniki ostatniego lokalnego uruchomienia: 45/45 metod testowych oraz 21/21 scenariuszy symulacyjnych.
 - Kompilacja Android/Compose, generowanie APK, testy na emulatorze i urządzeniu pozostają niezweryfikowane.
