@@ -25,7 +25,7 @@ W skrypcie używane są identyfikatory `BOARD_LAYOUT`, `TILE_STYLES` i `CARDS_DB
 - Wyjście z bazy, do trzech prób uzyskania 6, blokada współdzielenia pola przez własne pionki, zbicia, ruch do domku, dodatkowy rzut po 6 oraz punkty serc.
 - Koło Namiętności z ośmioma wariantami, nagrodami ×1/×2 i rozliczeniem termometru po wykonaniu zadania.
 - Karty-niespodzianki Journey z sześcioma efektami gameplay: MOVE_FORWARD, EXTRA_ROLL, BONUS_HEARTS, PULL_PARTNER, MOVE_BACK_WITH_HEARTS i SWAP_POSITIONS.
-- Ochrona przed ponownym rzutem Journey/Ludo, gdy trwa rozstrzygnięcie; ograniczenie podwójnego przechodzenia kroków protokołu.
+- Ochrona przed ponownym rzutem Journey/Ludo, gdy trwa rozstrzygnięcie; ActionDebouncer 300 ms w ViewModel; test równoległych zdarzeń i granicy interwału.
 - Architektura Intymności: przełączanie ról, cisza radiowa, timer karty, Bypass i rotacyjne karty re-inicjacji.
 - Karty, kupony, własne wpisy i ekrany podsumowania rozgrywki.
 - Zapis offline-first całego stanu sesji w SharedPreferences, migracje schematu v1–v7 z metadanymi efektów kart i testy odtwarzania danych Unicode i efektów kart.
@@ -44,5 +44,5 @@ W skrypcie używane są identyfikatory `BOARD_LAYOUT`, `TILE_STYLES` i `CARDS_DB
 - Czyste moduły domenowe Kotlin/JVM były kompilowane przez `kotlinc`.
 - Testy domenowe uruchamiano przez lekki runner kompatybilny z używanymi asercjami JUnit; nie jest to uruchomienie Gradle/JUnit z projektu.
 - Odrębne scenariusze symulacyjne domeny sprawdzają przejścia stanów i reguły.
-- Wyniki ostatniego lokalnego uruchomienia: 39/39 metod testowych oraz 21/21 scenariuszy symulacyjnych.
+- Wyniki ostatniego lokalnego uruchomienia: 42/42 metod testowych oraz 21/21 scenariuszy symulacyjnych.
 - Kompilacja Android/Compose, generowanie APK, testy na emulatorze i urządzeniu pozostają niezweryfikowane.
