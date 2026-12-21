@@ -15,6 +15,7 @@
 - [x] Podstawowy przepływ planszy 30 pól.
 - [x] Podstawowe reguły wyjścia pionka w Chińczyku, ruch i zbicie w wersji dla par.
 - [x] Losowanie kart według kategorii i nastroju.
+- [x] Sześć efektów kart-niespodzianek Journey: ruch naprzód, dodatkowy rzut, bonus serc, dołączenie partnera, ruch wstecz z bonusem i zamiana pozycji.
 - [x] Koło z termometrem postępu.
 - [x] Czterofazowy protokół: fazy 1–3, ręczny Bypass, trzy kroki Bypassu i re-inicjacja fazy 2 w kolejnej pętli.
 - [x] Role Architekt/Odbiorca, przełącznik Ciszy Radiowej, timery kart, nagrody sercami i ręczne ponowienie cyklu.
@@ -40,10 +41,10 @@
 - [x] Twardy limit 1000 własnych kart oraz odświeżanie tylko użytej kategorii talii.
 - [x] Odtwarzanie rozgrywki po ponownym uruchomieniu aplikacji.
 - [x] Bezpieczny fallback dla uszkodzonego zapisu i nieznanej wersji schematu.
-- [x] Migracja zapisu v1/v2/v3/v4 do v5 z domyślnym stanem Bypassu protokołu i wynikiem finału.
-- [ ] Migracje kolejnych wersji lokalnego schematu (obecnie schemat v5).
+- [x] Migracja zapisu v1/v2/v3/v4/v5 do v6 z domyślnym stanem efektów kart; zapis metadanych efektów aktywnej i własnej karty.
+- [ ] Migracje kolejnych wersji lokalnego schematu (obecnie schemat v6).
 - [ ] Idempotentne akcje i ochrona przed wielokrotnym kliknięciem.
-- [x] Lokalna kompilacja czystej domeny Kotlin/JVM i 27 testów jednostkowych logiki domenowej (stan 21.12.2026; bez Android SDK).
+- [x] Lokalna kompilacja czystej domeny Kotlin/JVM i 34 testy jednostkowe logiki domenowej (stan 21.12.2026; bez Android SDK).
 - [ ] Dalsze testy brzegowe i testy właściwości silnika.
 - [ ] Testy UI i testy instrumentacyjne na emulatorze.
 - [ ] Testy dostępności, TalkBack, kontrastu i rozmiarów ekranu.
