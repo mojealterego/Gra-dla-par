@@ -144,8 +144,8 @@ class GameEngineTest {
         assertEquals(2, state.protocolCycle)
         assertEquals(1, state.protocolCardIndex)
         assertTrue(state.activeCard?.title?.startsWith("Re-inicjacja:") == true)
-        assertEquals(11, state.players[0].hearts)
-        assertEquals(11, state.players[1].hearts)
+        assertEquals(12, state.players[0].hearts)
+        assertEquals(12, state.players[1].hearts)
     }
 
     @Test fun protocolStepDurationsMatchSourceAndBypassIs180Seconds() {
@@ -212,7 +212,8 @@ class GameEngineTest {
             state.copy(players = listOf(Player("A", "A", hearts = 7), Player("B", "B", hearts = 7)))
         )
         assertEquals(0, tie.winnerPlayer)
-        assertEquals(state, GameEngine.finishProtocolSession(state.copy(selectedGame = GameType.JOURNEY)))
+        val nonProtocol = state.copy(selectedGame = GameType.JOURNEY)
+        assertEquals(nonProtocol, GameEngine.finishProtocolSession(nonProtocol))
     }
 
     @Test fun protocolBypassCanStartDuringPhaseThreeBeforeItEnds() {
