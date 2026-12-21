@@ -12,7 +12,7 @@ W skrypcie używane są identyfikatory `BOARD_LAYOUT`, `TILE_STYLES` i `CARDS_DB
 - Brak konta, backendu, analityki i uprawnień sieciowych.
 - Własne karty, nazwy graczy i pełny stan sesji zapisywane lokalnie.
 - Zadania protokołu są dobrowolne; użytkownicy mogą zatrzymać lub pominąć zadanie. Treści nie obiecują efektów medycznych.
-- Zapis stanu ma jawny schemat v8 i czyta wersje v1–v8; uszkodzony lub nieznany zapis powoduje bezpieczny fallback.
+- Zapis stanu ma jawny schemat v9 i czyta wersje v1–v9; uszkodzony lub nieznany zapis powoduje bezpieczny fallback.
 - Plansza Ludo została odwzorowana jako siatka 11×11 z trasą 40 pól, domkami i bazami; reguły gry znajdują się w domenowym GameEngine.
 - Protokół zawiera fazy 1–3, ręczny Bypass z trzema krokami i pętlę re-inicjacji fazy 2.
 - Ekran finału prezentuje zwycięzcę, punktację i cztery nagrody główne; wybór nagrody jest walidowany i zapisywany.
@@ -29,8 +29,9 @@ W skrypcie używane są identyfikatory `BOARD_LAYOUT`, `TILE_STYLES` i `CARDS_DB
 - Architektura Intymności: przełączanie ról, cisza radiowa, pomijanie kroków bez nagrody, jawne zakończenie i punktacja sesji.
 - Protokołowe timery faz 1–4, automatyczny 180-sekundowy Bypass z trzema krokami, ręczna re-inicjacja i wizualny rytm oddechowy 6/6 / prowadnica ruchu.
 - Karty, kupony, własne wpisy i ekrany podsumowania rozgrywki.
-- Zapis offline-first całego stanu sesji w SharedPreferences, migracje schematu v1–v8 z metadanymi efektów kart i testy odtwarzania danych Unicode i efektów kart.
+- Zapis offline-first całego stanu sesji w SharedPreferences, migracje schematu v1–v9 z metadanymi efektów kart i trwałym sessionId i testy odtwarzania danych Unicode i efektów kart.
 - Ekran finału z wyborem jednej z czterech nagród głównych.
+- Historia sesji: tryb, gracze, serca, zwycięzca, nagroda i czas zakończenia, z polityką idempotentnego upsertu.
 
 ### Otwarte ograniczenia
 - Brak definicji `BOARD_LAYOUT`, `TILE_STYLES` i `CARDS_DB` w dostarczonym HTML oznacza, że nie można potwierdzić zgodności planszy Journey, stylów pól ani pełnej liczby i treści kart z nieobecną bazą źródłową.
@@ -38,7 +39,7 @@ W skrypcie używane są identyfikatory `BOARD_LAYOUT`, `TILE_STYLES` i `CARDS_DB
 - Pionki Ludo mają płynną animację między bazą, torem i domkiem. Kostka animuje rzut na podstawie zapisywanego licznika i wyniku.
 - Timery kart mają kontrolę start/pauza/reset oraz sygnał dźwiękowy i haptyczny na końcu odliczania; sygnały zdarzeń i finału są generowane lokalnie przez ToneGenerator.
 - Dźwięk i wibracje mają wspólny przełącznik zapisany w GameState; wibracje korzystają z Compose HapticFeedback bez dodatkowych uprawnień.
-- Brakuje historii wcześniejszych rozgrywek.
+- Historia zakończonych sesji jest zapisywana lokalnie w SharedPreferences; wpisy są aktualizowane po sessionId i ograniczone do 100 ostatnich.
 - Gradle Wrapper 8.9 jest w repo i zgodny z AGP 8.7.3. Pełny build Androida, testy Compose/instrumentacyjne i test na urządzeniu nadal wymagają dostępnego Android SDK; nie są potwierdzone w tym środowisku.
 
 ## Weryfikacja dostępna lokalnie
@@ -46,5 +47,5 @@ W skrypcie używane są identyfikatory `BOARD_LAYOUT`, `TILE_STYLES` i `CARDS_DB
 - Testy domenowe uruchamiano przez lekki runner kompatybilny z używanymi asercjami JUnit; nie jest to uruchomienie Gradle/JUnit z projektu.
 - Ostatnia weryfikacja obejmuje pełną sekwencję fazy 3, czasy kart, przejście Bypassu i zakończenie sesji.
 - Odrębne scenariusze symulacyjne domeny sprawdzają przejścia stanów i reguły.
-- Wyniki ostatniego lokalnego uruchomienia: 47/47 metod testowych oraz 21/21 scenariuszy symulacyjnych.
+- Wyniki ostatniego lokalnego uruchomienia: 50/50 metod testowych oraz 21/21 scenariuszy symulacyjnych.
 - Kompilacja Android/Compose, generowanie APK, testy na emulatorze i urządzeniu pozostają niezweryfikowane.
