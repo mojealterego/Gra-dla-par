@@ -46,6 +46,7 @@ data class GameState(
     val protocolPhase: Int = 1,
     val protocolCardIndex: Int = 0,
     val protocolCycle: Int = 1,
+    val protocolBypassAvailable: Boolean = false,
     val architectPlayer: Int = 0,
     val radioSilence: Boolean = false,
     val soundEnabled: Boolean = true,
