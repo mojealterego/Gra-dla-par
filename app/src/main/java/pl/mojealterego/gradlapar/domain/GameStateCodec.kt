@@ -11,7 +11,7 @@ import java.util.Properties
  * Format Properties + Base64 jest niezależny od Android Context i można go testować na JVM.
  */
 object GameStateCodec {
-    private const val VERSION = "2"
+    private const val VERSION = "3"
     private const val MAX_ITEMS = 1000
     private val encoder = Base64.getUrlEncoder().withoutPadding()
     private val decoder = Base64.getUrlDecoder()
@@ -34,6 +34,9 @@ object GameStateCodec {
         properties.setProperty("base_attempts", state.baseAttempts.coerceIn(0, 2).toString())
         properties.setProperty("extra_roll_pending", state.extraRollPending.toString())
         properties.setProperty("active_card_target", state.activeCardTarget?.coerceIn(0, 1)?.toString() ?: "")
+        properties.setProperty("active_card_bonus_hearts", state.activeCardBonusHearts.coerceIn(0, 5).toString())
+        properties.setProperty("active_wheel_heat_bonus", state.activeWheelHeatBonus.coerceIn(0, 15).toString())
+        properties.setProperty("active_card_is_wheel", state.activeCardIsWheel.toString())
         properties.setProperty("finished", state.finished.toString())
         properties.setProperty("status", encodeText(state.status.take(500)))
 
@@ -89,7 +92,7 @@ object GameStateCodec {
         val properties = Properties()
         properties.load(ByteArrayInputStream(encoded.toByteArray(StandardCharsets.UTF_8)))
         val schemaVersion = properties.getProperty("schema_version") ?: error("Brak wersji zapisu")
-        require(schemaVersion == "1" || schemaVersion == VERSION)
+        require(schemaVersion == "1" || schemaVersion == "2" || schemaVersion == VERSION)
 
         val game = enumValue<GameType>(requiredText(properties, "selected_game"))
         val mood = enumValue<Mood>(requiredText(properties, "mood"))
@@ -151,6 +154,9 @@ object GameStateCodec {
             usedCardIds = usedCardIds,
             activeCard = activeCard,
             activeCardTarget = properties.getProperty("active_card_target")?.takeIf { it.isNotBlank() }?.toInt()?.also { require(it in 0..1) },
+            activeCardBonusHearts = readOptionalInt(properties, "active_card_bonus_hearts", 0, 5, 1),
+            activeWheelHeatBonus = readOptionalInt(properties, "active_wheel_heat_bonus", 0, 15, 0),
+            activeCardIsWheel = properties.getProperty("active_card_is_wheel")?.toBooleanStrictOrNull() ?: false,
             status = readText(properties, "status").take(500),
             finished = properties.getProperty("finished")?.toBooleanStrictOrNull() ?: false
         )

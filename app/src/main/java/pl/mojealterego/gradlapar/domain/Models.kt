@@ -54,6 +54,9 @@ data class GameState(
     val usedCardIds: Set<String> = emptySet(),
     val activeCard: GameCard? = null,
     val activeCardTarget: Int? = null,
+    val activeCardBonusHearts: Int = 1,
+    val activeWheelHeatBonus: Int = 0,
+    val activeCardIsWheel: Boolean = false,
     val status: String = "Wybierz grę i rozpocznij wieczór.",
     val finished: Boolean = false
 )

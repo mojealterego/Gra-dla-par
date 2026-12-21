@@ -48,11 +48,38 @@ class GameEngineTest {
         assertEquals(state, GameEngine.moveLudoPawn(state, 9))
     }
 
-    @Test fun wheelHeatIsCapped() {
-        val state = GameEngine.start(GameState(), GameType.WHEEL).copy(wheelHeat = 80)
-        val wheel = GameEngine.spinWheel(state, Random(1))
-        assertEquals(100, wheel.wheelHeat)
-        assertTrue(wheel.finished)
+    @Test fun wheelHeatIsAppliedOnlyAfterCompletingTheCard() {
+        val state = GameEngine.start(GameState(), GameType.WHEEL).copy(wheelHeat = 90)
+        val spinning = GameEngine.spinWheel(state, Random(1), selectedSlice = 6)
+        assertEquals(90, spinning.wheelHeat)
+        assertEquals(2, spinning.activeCardBonusHearts)
+        assertTrue(spinning.activeCardIsWheel)
+        val completed = GameEngine.completeActiveCard(spinning, true)
+        assertEquals(100, completed.wheelHeat)
+        assertTrue(completed.finished)
+        assertEquals(2, completed.players[0].hearts)
+        assertEquals(1, completed.wheelRounds)
+    }
+
+    @Test fun wheelSkipDoesNotGiveHeartsOrHeatAndAdvancesTurn() {
+        val state = GameEngine.start(GameState(), GameType.WHEEL).copy(wheelHeat = 40)
+        val spinning = GameEngine.spinWheel(state, Random(1), selectedSlice = 0)
+        val skipped = GameEngine.completeActiveCard(spinning, false)
+        assertEquals(40, skipped.wheelHeat)
+        assertEquals(0, skipped.players[0].hearts)
+        assertEquals(0, skipped.players[1].hearts)
+        assertEquals(1, skipped.currentPlayer)
+        assertEquals(1, skipped.wheelRounds)
+        assertNull(skipped.activeCard)
+    }
+
+    @Test fun sharedWheelCardAwardsBothPlayers() {
+        val state = GameEngine.start(GameState(), GameType.WHEEL)
+        val spinning = GameEngine.spinWheel(state, Random(2), selectedSlice = 4)
+        val completed = GameEngine.completeActiveCard(spinning, true)
+        assertEquals(1, completed.players[0].hearts)
+        assertEquals(1, completed.players[1].hearts)
+        assertEquals(10, completed.wheelHeat)
     }
 
     @Test fun customCardValidatesInput() {
@@ -109,6 +136,9 @@ class GameEngineTest {
             usedCardIds = setOf("old-1", "old-2"),
             activeCard = active,
             activeCardTarget = 1,
+            activeCardBonusHearts = 2,
+            activeWheelHeatBonus = 15,
+            activeCardIsWheel = true,
             baseAttempts = 1,
             extraRollPending = true,
             status = "Przywrócono rozgrywkę — żółć i emoji 🔥"
@@ -145,7 +175,21 @@ class GameEngineTest {
         val moved = GameEngine.moveLudoPawn(rolled, 1)
         assertEquals(40, moved.ludoPawns[0][1].progress)
         assertTrue(moved.finished)
-        assertEquals(5, moved.players[0].hearts)
+        assertEquals(3, moved.players[0].hearts)
+    }
+
+    @Test fun ludoCaptureReturnsOpponentPawnToBaseAndAwardsHeart() {
+        val state = GameEngine.start(GameState(), GameType.LUDO_CLASSIC).copy(
+            ludoPawns = listOf(
+                listOf(Pawn(9), Pawn(-1)),
+                listOf(Pawn(30), Pawn(-1))
+            )
+        )
+        val moved = GameEngine.moveLudoPawn(GameEngine.rollLudo(state, 1), 0)
+        assertEquals(10, moved.ludoPawns[0][0].progress)
+        assertEquals(Pawn(), moved.ludoPawns[1][0])
+        assertEquals(1, moved.players[0].hearts)
+        assertEquals(1, moved.currentPlayer)
     }
 
     @Test fun ludoSpicyGrantsHomeBonusAtEntry() {
@@ -189,6 +233,31 @@ class GameEngineTest {
         assertEquals(0, moved.currentPlayer)
         assertFalse(moved.extraRollPending)
         assertNull(moved.activeCard)
+    }
+
+    @Test fun savedGameMigratesV1ToV3WithSafeDefaults() {
+        val current = GameStateCodec.encode(GameState())
+        val legacy = current
+            .replace("schema_version=3", "schema_version=1")
+            .lineSequence()
+            .filterNot { line ->
+                line.startsWith("base_attempts=") ||
+                    line.startsWith("extra_roll_pending=") ||
+                    line.startsWith("active_card_target=") ||
+                    line.startsWith("active_card_bonus_hearts=") ||
+                    line.startsWith("active_wheel_heat_bonus=") ||
+                    line.startsWith("active_card_is_wheel=")
+            }
+            .joinToString("\n")
+
+        val restored = GameStateCodec.decode(legacy)
+        assertNotNull(restored)
+        assertEquals(0, restored?.baseAttempts)
+        assertFalse(restored?.extraRollPending ?: true)
+        assertNull(restored?.activeCardTarget)
+        assertEquals(1, restored?.activeCardBonusHearts)
+        assertEquals(0, restored?.activeWheelHeatBonus)
+        assertFalse(restored?.activeCardIsWheel ?: true)
     }
 
     @Test fun ludoBoardCoordinatesMatchSourceLayout() {

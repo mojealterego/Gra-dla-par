@@ -10,6 +10,8 @@
 
 ## Etap 1 — Pełna zgodność funkcjonalna
 - [x] Pięć trybów dostępnych z poziomu menu.
+- [x] Uniwersalna obsługa nagród kart: punkty serc, wspólne nagrody, kupony i pomijanie bez nagrody.
+- [x] Koło: 8 rodzajów pól źródłowych, nagrody ×1/×2, termometr +10/+15 po wykonaniu zadania, zmiana gracza po rozstrzygnięciu.
 - [x] Podstawowy przepływ planszy 30 pól.
 - [x] Podstawowe reguły wyjścia pionka w Chińczyku, ruch i zbicie w wersji dla par.
 - [x] Losowanie kart według kategorii i nastroju.
@@ -33,8 +35,8 @@
 - [x] Wersjonowany zapis całego GameState w lokalnym SharedPreferences.
 - [x] Odtwarzanie rozgrywki po ponownym uruchomieniu aplikacji.
 - [x] Bezpieczny fallback dla uszkodzonego zapisu i nieznanej wersji schematu.
-- [x] Migracja zapisu v1 do v2 z domyślnymi wartościami nowych pól Ludo.
-- [ ] Migracje kolejnych wersji lokalnego schematu (obecnie schemat v2).
+- [x] Migracja zapisu v1/v2 do v3 z domyślnymi wartościami nowych pól Ludo i Koła.
+- [ ] Migracje kolejnych wersji lokalnego schematu (obecnie schemat v3).
 - [ ] Idempotentne akcje i ochrona przed wielokrotnym kliknięciem.
 - [ ] Testy brzegowe i testy właściwości silnika.
 - [ ] Testy UI i testy instrumentacyjne na emulatorze.

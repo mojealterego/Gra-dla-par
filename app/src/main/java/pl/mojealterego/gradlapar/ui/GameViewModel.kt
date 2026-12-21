@@ -48,6 +48,8 @@ class GameViewModel(private val repository: GameRepository) : ViewModel() {
 
     fun movePawn(index: Int) = mutate { GameEngine.moveLudoPawn(it, index) }
     fun finishTurn() = mutate { GameEngine.finishTurn(it) }
+    fun completeCard() = mutate { GameEngine.completeActiveCard(it, true) }
+    fun skipCard() = mutate { GameEngine.completeActiveCard(it, false) }
     fun dismissCard() = mutate { GameEngine.dismissCard(it) }
     fun toggleSilence() = mutate { GameEngine.toggleRadioSilence(it) }
     fun swapArchitect() = mutate { GameEngine.switchArchitect(it) }

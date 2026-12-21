@@ -2,6 +2,12 @@ package pl.mojealterego.gradlapar.domain
 import kotlin.random.Random
 object GameEngine {
  private val journeyCategories=listOf(CardCategory.QUESTION,CardCategory.AFFECTION,CardCategory.CHALLENGE,CardCategory.TOGETHER,CardCategory.SURPRISE,CardCategory.QUESTION,CardCategory.COUPON,CardCategory.AFFECTION,CardCategory.CHALLENGE,CardCategory.TOGETHER,CardCategory.QUESTION,CardCategory.AFFECTION,CardCategory.SURPRISE,CardCategory.CHALLENGE,CardCategory.COUPON,CardCategory.QUESTION,CardCategory.TOGETHER,CardCategory.AFFECTION,CardCategory.CHALLENGE,CardCategory.QUESTION,CardCategory.SURPRISE,CardCategory.AFFECTION,CardCategory.TOGETHER,CardCategory.CHALLENGE,CardCategory.QUESTION,CardCategory.COUPON,CardCategory.AFFECTION,CardCategory.SURPRISE)
+ private data class WheelSlice(val category: CardCategory?, val bonusHearts: Int, val spicyMix: Boolean = false)
+ private val wheelSlices=listOf(
+  WheelSlice(CardCategory.QUESTION,1),WheelSlice(CardCategory.AFFECTION,1),WheelSlice(CardCategory.CHALLENGE,1),
+  WheelSlice(CardCategory.COUPON,1),WheelSlice(CardCategory.TOGETHER,1),WheelSlice(null,2,true),
+  WheelSlice(CardCategory.AFFECTION,2),WheelSlice(CardCategory.CHALLENGE,2)
+ )
  private val specialLudo=mapOf(3 to CardCategory.AFFECTION,6 to CardCategory.QUESTION,9 to CardCategory.CHALLENGE,12 to CardCategory.TOGETHER,15 to CardCategory.AFFECTION,18 to CardCategory.COUPON,23 to CardCategory.AFFECTION,26 to CardCategory.QUESTION,29 to CardCategory.CHALLENGE,32 to CardCategory.TOGETHER,35 to CardCategory.AFFECTION,38 to CardCategory.COUPON)
  private val protocolDeck=listOf(
   listOf(ProtocolStep("Heart Hug & synchronizacja","Usiądźcie naprzeciwko siebie, złapcie się za dłonie i przez trzy minuty spokojnie oddychajcie we własnym, wygodnym rytmie.",180,1),ProtocolStep("Wymiana czułych słów","Każda osoba mówi, co sprawia, że czuje się bezpiecznie i doceniana. Możecie pominąć dowolne pytanie.",60,1),ProtocolStep("Kontakt wzrokowy","Przez chwilę patrzcie sobie w oczy. Jeśli to niekomfortowe, wybierzcie inny rodzaj bliskości.",120,1)),
@@ -9,15 +15,15 @@ object GameEngine {
   listOf(ProtocolStep("Fala bliskości","Wybierzcie wspólnie gest czułości. Tempo i intensywność ustalacie razem.",180,3),ProtocolStep("Pauza i oddech","Zróbcie krótką przerwę, napijcie się wody i sprawdźcie, czy oboje nadal macie ochotę kontynuować.",60,3),ProtocolStep("Wspólny wybór","Zdecydujcie, czy chcecie kontynuować, zmienić aktywność, czy zakończyć tę rundę.",90,3)),
   listOf(ProtocolStep("Pauza regeneracyjna","Zatrzymajcie aktywność. Usiądźcie wygodnie, rozluźnijcie ciało i zapytajcie siebie nawzajem, czego teraz potrzebujecie.",60,4),ProtocolStep("Powrót do komfortu","Wybierzcie spokojny gest, np. przytulenie, trzymanie za ręce albo chwilę osobnej przestrzeni.",90,4),ProtocolStep("Nowy początek","Ustalcie, czy chcecie rozpocząć nowy cykl, wybrać inną grę, czy zakończyć wieczór.",60,4))
  )
- fun start(state:GameState,game:GameType=state.selectedGame):GameState { val n=state.pawnCount.coerceIn(2,4); return state.copy(selectedGame=game,currentPlayer=0,journeyPositions=listOf(0,0),ludoPawns=listOf(List(n){Pawn()},List(n){Pawn()}),pendingLudoRoll=null,movablePawns=emptyList(),baseAttempts=0,extraRollPending=false,wheelHeat=0,wheelRounds=0,protocolPhase=1,protocolCardIndex=0,protocolCycle=1,coupons=emptyList(),usedCardIds=emptySet(),activeCard=null,activeCardTarget=null,finished=false,status="Zaczyna "+state.players[0].name+". Powodzenia!") }
+ fun start(state:GameState,game:GameType=state.selectedGame):GameState { val n=state.pawnCount.coerceIn(2,4); return state.copy(selectedGame=game,currentPlayer=0,journeyPositions=listOf(0,0),ludoPawns=listOf(List(n){Pawn()},List(n){Pawn()}),pendingLudoRoll=null,movablePawns=emptyList(),baseAttempts=0,extraRollPending=false,wheelHeat=0,wheelRounds=0,protocolPhase=1,protocolCardIndex=0,protocolCycle=1,coupons=emptyList(),usedCardIds=emptySet(),activeCard=null,activeCardTarget=null,activeCardBonusHearts=1,activeWheelHeatBonus=0,activeCardIsWheel=false,finished=false,status="Zaczyna "+state.players[0].name+". Powodzenia!") }
  fun rollJourney(state:GameState,dice:Int,random:Random=Random.Default):GameState { require(dice in 1..6); if(state.finished||state.selectedGame!=GameType.JOURNEY)return state; val p=state.currentPlayer; val next=(state.journeyPositions[p]+dice).coerceAtMost(29); val pos=state.journeyPositions.toMutableList().also{it[p]=next}; if(next==29)return state.copy(journeyPositions=pos,finished=true,status=state.players[p].name+" dociera do finału!"); return drawForCategory(state.copy(journeyPositions=pos),journeyCategories[(next-1).coerceAtLeast(0)%journeyCategories.size],"Pole "+(next+1),random) }
  fun finishTurn(state:GameState):GameState {
   if(state.finished)return state.copy(activeCard=null,activeCardTarget=null)
   if(state.extraRollPending){
-   return state.copy(extraRollPending=false,activeCard=null,activeCardTarget=null,status="Bonusowy rzut! "+state.players[state.currentPlayer].name+" rzuca ponownie.")
+   return state.copy(extraRollPending=false,activeCard=null,activeCardTarget=null,activeCardBonusHearts=1,activeWheelHeatBonus=0,activeCardIsWheel=false,status="Bonusowy rzut! "+state.players[state.currentPlayer].name+" rzuca ponownie.")
   }
   val next=1-state.currentPlayer
-  return state.copy(currentPlayer=next,extraRollPending=false,activeCard=null,activeCardTarget=null,status="Teraz gra "+state.players[next].name+".")
+  return state.copy(currentPlayer=next,extraRollPending=false,activeCard=null,activeCardTarget=null,activeCardBonusHearts=1,activeWheelHeatBonus=0,activeCardIsWheel=false,status="Teraz gra "+state.players[next].name+".")
  }
  fun dismissCard(state:GameState)=state.copy(activeCard=null,activeCardTarget=null)
  fun configurePawnCount(state:GameState,count:Int):GameState {
@@ -120,7 +126,56 @@ object GameEngine {
   }
   return finishTurn(next)
  }
- fun spinWheel(state:GameState,random:Random=Random.Default):GameState {if(state.finished||state.selectedGame!=GameType.WHEEL)return state;val cats=listOf(CardCategory.QUESTION,CardCategory.AFFECTION,CardCategory.CHALLENGE,CardCategory.COUPON,CardCategory.TOGETHER,CardCategory.SURPRISE);val heat=(state.wheelHeat+20).coerceAtMost(100);return drawForCategory(state.copy(wheelHeat=heat,wheelRounds=state.wheelRounds+1,currentPlayer=1-state.currentPlayer,finished=heat==100),cats[random.nextInt(cats.size)],"Koło Namiętności",random)}
+ fun spinWheel(state:GameState,random:Random=Random.Default,selectedSlice:Int?=null):GameState {
+  if(state.finished||state.selectedGame!=GameType.WHEEL||state.activeCard!=null)return state
+  val index=selectedSlice?:random.nextInt(wheelSlices.size)
+  require(index in wheelSlices.indices)
+  val slice=wheelSlices[index]
+  val spicyCategory=if(slice.spicyMix){if(random.nextBoolean())CardCategory.AFFECTION else CardCategory.CHALLENGE}else slice.category!!
+  val forcedMood=if(slice.spicyMix)Mood.SPICY else null
+  val heatBonus=if(slice.bonusHearts>1)15 else 10
+  val next=drawForCategory(
+   state,"+Koło Namiętności",random,targetPlayer=state.currentPlayer,
+   forcedMood=forcedMood,bonusHearts=slice.bonusHearts,
+   wheelHeatBonus=heatBonus,wheelEvent=true,explicitCategory=spicyCategory
+  )
+  return next.copy(status="Koło Namiętności: "+(if(slice.spicyMix)"GORĄCE!" else spicyCategory.label)+" • "+state.players[state.currentPlayer].name)
+ }
+ fun completeActiveCard(state:GameState,completed:Boolean):GameState {
+  val card=state.activeCard?:return state
+  val target=(state.activeCardTarget?:state.currentPlayer).coerceIn(0,1)
+  val points=state.activeCardBonusHearts.coerceIn(0,5)
+  val players=state.players.toMutableList()
+  val coupons=state.coupons.toMutableList()
+  if(completed){
+   if(card.category==CardCategory.TOGETHER){
+    for(index in players.indices)players[index]=players[index].copy(hearts=players[index].hearts+points)
+   }else{
+    players[target]=players[target].copy(hearts=players[target].hearts+points)
+   }
+   if(card.category==CardCategory.COUPON)coupons.add(card.text.take(160))
+  }
+  val wheel=state.activeCardIsWheel
+  val heat=if(wheel&&completed)(state.wheelHeat+state.activeWheelHeatBonus).coerceAtMost(100)else state.wheelHeat
+  val updated=state.copy(
+   players=players,
+   coupons=coupons,
+   wheelHeat=heat,
+   wheelRounds=if(wheel)state.wheelRounds+1 else state.wheelRounds,
+   activeCard=null,
+   activeCardTarget=null,
+   activeCardBonusHearts=1,
+   activeWheelHeatBonus=0,
+   activeCardIsWheel=false
+  )
+  if(wheel&&completed&&heat>=100){
+   val winner=if(players[0].hearts>=players[1].hearts)0 else 1
+   return updated.copy(finished=true,status=players[winner].name+" wygrywa Koło Namiętności!")
+  }
+  return finishTurn(updated).copy(
+   status=if(completed)updated.status else "Karta pominięta bez nagrody. "+updated.players[1-updated.currentPlayer].name+" — Twoja kolej."
+  )
+ }
  fun nextProtocolStep(state:GameState):GameState {if(state.selectedGame!=GameType.PROTOCOL||state.finished)return state;val deck=protocolDeck[state.protocolPhase-1];val step=deck[state.protocolCardIndex.coerceIn(deck.indices)];val card=GameCard("protocol-"+state.protocolCycle+"-"+state.protocolPhase+"-"+state.protocolCardIndex,step.title,step.text,CardCategory.CHALLENGE,Mood.MIXED,step.seconds);val index=state.protocolCardIndex+1;val phase=if(index>=deck.size)state.protocolPhase+1 else state.protocolPhase;return if(phase>4)state.copy(protocolPhase=1,protocolCardIndex=0,protocolCycle=state.protocolCycle+1,activeCard=card,status="Zakończono cykl. Możecie rozpocząć kolejny.") else state.copy(protocolPhase=phase,protocolCardIndex=if(phase==state.protocolPhase)index else 0,activeCard=card,status="Faza "+step.phase+": "+step.title)}
  fun toggleRadioSilence(state:GameState)=state.copy(radioSilence=!state.radioSilence)
  fun switchArchitect(state:GameState)=state.copy(architectPlayer=1-state.architectPlayer)
@@ -128,5 +183,5 @@ object GameEngine {
  fun addCoupon(state:GameState,coupon:String)=state.copy(coupons=state.coupons+coupon.take(160))
  fun selectGame(state:GameState,game:GameType)=state.copy(selectedGame=game,status="Wybrano: "+game.title)
  fun selectMood(state:GameState,mood:Mood)=state.copy(mood=mood)
- private fun drawForCategory(state:GameState,category:CardCategory,prefix:String,random:Random,targetPlayer:Int=state.currentPlayer):GameState {val all=CardCatalog.cards+state.customCards;val filtered=all.filter{it.category==category&&(state.mood==Mood.MIXED||it.mood==Mood.MIXED||it.mood==state.mood)};val pool=if(filtered.isNotEmpty())filtered else all.filter{it.category==category};if(pool.isEmpty())return state.copy(status=prefix+". Brak kart w tej kategorii.");val unused=pool.filterNot{state.usedCardIds.contains(it.id)};val candidates=if(unused.isEmpty())pool else unused;val chosen=candidates[random.nextInt(candidates.size)];val coupons=if(chosen.category==CardCategory.COUPON)state.coupons+chosen.text else state.coupons;val used=if(unused.isEmpty())setOf(chosen.id)else state.usedCardIds+chosen.id;return state.copy(activeCard=chosen,activeCardTarget=targetPlayer.coerceIn(0,1),usedCardIds=used,coupons=coupons,status=prefix+". "+chosen.title)}
+ private fun drawForCategory(state:GameState,category:CardCategory,prefix:String,random:Random,targetPlayer:Int=state.currentPlayer,forcedMood:Mood?=null,bonusHearts:Int=1,wheelHeatBonus:Int=0,wheelEvent:Boolean=false,explicitCategory:CardCategory=category):GameState {val all=CardCatalog.cards+state.customCards;val activeMood=forcedMood?:state.mood;val filtered=all.filter{it.category==explicitCategory&&(activeMood==Mood.MIXED||it.mood==Mood.MIXED||it.mood==activeMood)};val pool=if(filtered.isNotEmpty())filtered else all.filter{it.category==explicitCategory};if(pool.isEmpty())return state.copy(status=prefix+". Brak kart w tej kategorii.");val unused=pool.filterNot{state.usedCardIds.contains(it.id)};val candidates=if(unused.isEmpty())pool else unused;val chosen=candidates[random.nextInt(candidates.size)];val used=if(unused.isEmpty())setOf(chosen.id)else state.usedCardIds+chosen.id;return state.copy(activeCard=chosen,activeCardTarget=targetPlayer.coerceIn(0,1),activeCardBonusHearts=bonusHearts.coerceIn(0,5),activeWheelHeatBonus=wheelHeatBonus.coerceIn(0,15),activeCardIsWheel=wheelEvent,usedCardIds=used,status=prefix+". "+chosen.title)}
 }
