@@ -1,136 +1,31 @@
 package pl.mojealterego.gradlapar.domain
-
 import kotlin.random.Random
-
 object GameEngine {
-    private val journeyCategories = listOf(
-        CardCategory.QUESTION, CardCategory.AFFECTION, CardCategory.CHALLENGE, CardCategory.TOGETHER,
-        CardCategory.SURPRISE, CardCategory.QUESTION, CardCategory.COUPON, CardCategory.AFFECTION,
-        CardCategory.CHALLENGE, CardCategory.TOGETHER, CardCategory.QUESTION, CardCategory.AFFECTION,
-        CardCategory.SURPRISE, CardCategory.CHALLENGE, CardCategory.COUPON, CardCategory.QUESTION,
-        CardCategory.TOGETHER, CardCategory.AFFECTION, CardCategory.CHALLENGE, CardCategory.QUESTION,
-        CardCategory.SURPRISE, CardCategory.AFFECTION, CardCategory.TOGETHER, CardCategory.CHALLENGE,
-        CardCategory.QUESTION, CardCategory.COUPON, CardCategory.AFFECTION, CardCategory.SURPRISE
-    )
-
-    fun start(state: GameState, game: GameType = state.selectedGame): GameState {
-        val count = state.pawnCount.coerceIn(2, 4)
-        return state.copy(
-            selectedGame = game, currentPlayer = 0, journeyPositions = listOf(0, 0),
-            ludoPawns = listOf(List(count) { Pawn() }, List(count) { Pawn() }),
-            pendingLudoRoll = null, movablePawns = emptyList(), wheelHeat = 0, wheelRounds = 0,
-            protocolPhase = 1, protocolCardIndex = 0, protocolCycle = 1,
-            coupons = emptyList(), usedCardIds = emptySet(), activeCard = null, finished = false,
-            status = "Zaczyna " + state.players[0].name + ". Powodzenia!"
-        )
-    }
-
-    fun rollJourney(state: GameState, dice: Int): GameState {
-        require(dice in 1..6)
-        if (state.finished || state.selectedGame != GameType.JOURNEY) return state
-        val player = state.currentPlayer
-        val next = (state.journeyPositions[player] + dice).coerceAtMost(29)
-        val positions = state.journeyPositions.toMutableList().also { it[player] = next }
-        if (next == 29) return state.copy(journeyPositions = positions, finished = true, status = state.players[player].name + " dociera do finału!")
-        val category = journeyCategories[(next - 1).coerceAtLeast(0) % journeyCategories.size]
-        return drawForCategory(state.copy(journeyPositions = positions), category, "Pole " + (next + 1))
-    }
-
-    fun rollLudo(state: GameState, dice: Int): GameState {
-        require(dice in 1..6)
-        if (state.finished || (state.selectedGame != GameType.LUDO_SPICY && state.selectedGame != GameType.LUDO_CLASSIC)) return state
-        val pawns = state.ludoPawns[state.currentPlayer]
-        val movable = pawns.indices.filter { index ->
-            val progress = pawns[index].progress
-            if (progress == -1) dice == 6 else progress + dice <= 43
-        }
-        if (movable.isEmpty()) {
-            val nextPlayer = if (dice == 6) state.currentPlayer else 1 - state.currentPlayer
-            return state.copy(currentPlayer = nextPlayer, status = "Brak możliwego ruchu. " + state.players[nextPlayer].name + " — Twoja kolej.")
-        }
-        return state.copy(pendingLudoRoll = dice, movablePawns = movable, status = "Wybierz pionek do ruchu: " + movable.size + " możliwe.")
-    }
-
-    fun moveLudoPawn(state: GameState, pawnIndex: Int): GameState {
-        val dice = state.pendingLudoRoll ?: return state
-        if (pawnIndex !in state.movablePawns) return state
-        val player = state.currentPlayer
-        val own = state.ludoPawns[player].toMutableList()
-        val old = own[pawnIndex].progress
-        val progress = if (old == -1) 0 else old + dice
-        own[pawnIndex] = Pawn(progress)
-        val all = state.ludoPawns.toMutableList().also { it[player] = own }
-        val captured = mutableListOf<String>()
-        if (state.selectedGame == GameType.LUDO_SPICY && progress in 0..39) {
-            val track = (progress + if (player == 0) 0 else 20) % 40
-            val other = 1 - player
-            val otherPawns = all[other].toMutableList()
-            otherPawns.indices.forEach { index ->
-                val op = otherPawns[index].progress
-                val otherTrack = if (op in 0..39) (op + if (other == 0) 0 else 20) % 40 else -1
-                if (otherTrack == track && track != 0 && track != 20) {
-                    otherPawns[index] = Pawn()
-                    captured.add(state.players[other].name)
-                }
-            }
-            all[other] = otherPawns
-        }
-        val winner = own.all { it.progress >= 40 }
-        val coupons = if (progress >= 40 && old < 40 && state.selectedGame == GameType.LUDO_SPICY) state.coupons + "Złoty kupon — pionek dotarł do domku" else state.coupons
-        val nextPlayer = if (winner) player else if (dice == 6) player else 1 - player
-        return state.copy(
-            ludoPawns = all, pendingLudoRoll = null, movablePawns = emptyList(), currentPlayer = nextPlayer,
-            coupons = coupons, finished = winner,
-            status = when {
-                winner -> state.players[player].name + " wygrywa Chińczyka!"
-                captured.isNotEmpty() -> "Zbicie pionka! " + state.players[1 - player].name + " wraca do bazy."
-                else -> "Ruch wykonany. Teraz: " + state.players[nextPlayer].name
-            }
-        )
-    }
-
-    fun spinWheel(state: GameState, random: Random = Random.Default): GameState {
-        if (state.finished || state.selectedGame != GameType.WHEEL) return state
-        val categories = listOf(CardCategory.QUESTION, CardCategory.AFFECTION, CardCategory.CHALLENGE, CardCategory.COUPON, CardCategory.TOGETHER, CardCategory.SURPRISE)
-        val category = categories[random.nextInt(categories.size)]
-        val heat = (state.wheelHeat + 20).coerceAtMost(100)
-        val next = state.copy(wheelHeat = heat, wheelRounds = state.wheelRounds + 1, finished = heat == 100)
-        return drawForCategory(next, category, "Koło wskazało: " + category.label)
-    }
-
-    fun nextProtocolStep(state: GameState): GameState {
-        if (state.selectedGame != GameType.PROTOCOL || state.finished) return state
-        val nextIndex = state.protocolCardIndex + 1
-        val maxCards = if (state.protocolPhase == 4) 3 else 3
-        return if (nextIndex < maxCards) state.copy(protocolCardIndex = nextIndex, status = "Kolejny krok protokołu.")
-        else if (state.protocolPhase < 4) state.copy(protocolPhase = state.protocolPhase + 1, protocolCardIndex = 0, status = "Rozpoczyna się faza " + (state.protocolPhase + 1) + ".")
-        else state.copy(protocolPhase = 1, protocolCardIndex = 0, protocolCycle = state.protocolCycle + 1, status = "Nowy cykl protokołu.")
-    }
-
-    fun toggleRadioSilence(state: GameState) = state.copy(radioSilence = !state.radioSilence)
-    fun switchArchitect(state: GameState) = state.copy(architectPlayer = 1 - state.architectPlayer)
-
-    fun addCustomCard(state: GameState, title: String, text: String, category: CardCategory): GameState {
-        val cleanTitle = title.trim().take(45)
-        val cleanText = text.trim().take(260)
-        if (cleanTitle.isBlank() || cleanText.isBlank()) return state.copy(status = "Uzupełnij tytuł i treść karty.")
-        val card = GameCard("custom-" + System.currentTimeMillis().toString(), cleanTitle, cleanText, category, state.mood, isCustom = true)
-        return state.copy(customCards = state.customCards + card, status = "Dodano własną kartę.")
-    }
-
-    fun addCoupon(state: GameState, coupon: String) = state.copy(coupons = state.coupons + coupon.take(160))
-
-    fun selectGame(state: GameState, game: GameType) = state.copy(selectedGame = game, status = "Wybrano: " + game.title)
-    fun selectMood(state: GameState, mood: Mood) = state.copy(mood = mood)
-
-    private fun drawForCategory(state: GameState, category: CardCategory, prefix: String): GameState {
-        val all = CardCatalog.cards + state.customCards
-        val filtered = all.filter { it.category == category && (state.mood == Mood.MIXED || it.mood == Mood.MIXED || it.mood == state.mood) }
-        val pool = if (filtered.isNotEmpty()) filtered else all.filter { it.category == category }
-        if (pool.isEmpty()) return state.copy(status = prefix + ". Brak kart w tej kategorii.")
-        val available = pool.filterNot { state.usedCardIds.contains(it.id) }.ifEmpty { pool }
-        val selected = available.random()
-        val coupons = if (selected.category == CardCategory.COUPON) state.coupons + selected.text else state.coupons
-        return state.copy(activeCard = selected, usedCardIds = if (available === pool) emptySet() else state.usedCardIds + selected.id, coupons = coupons, status = prefix + ". " + selected.title)
-    }
+ private val journeyCategories=listOf(CardCategory.QUESTION,CardCategory.AFFECTION,CardCategory.CHALLENGE,CardCategory.TOGETHER,CardCategory.SURPRISE,CardCategory.QUESTION,CardCategory.COUPON,CardCategory.AFFECTION,CardCategory.CHALLENGE,CardCategory.TOGETHER,CardCategory.QUESTION,CardCategory.AFFECTION,CardCategory.SURPRISE,CardCategory.CHALLENGE,CardCategory.COUPON,CardCategory.QUESTION,CardCategory.TOGETHER,CardCategory.AFFECTION,CardCategory.CHALLENGE,CardCategory.QUESTION,CardCategory.SURPRISE,CardCategory.AFFECTION,CardCategory.TOGETHER,CardCategory.CHALLENGE,CardCategory.QUESTION,CardCategory.COUPON,CardCategory.AFFECTION,CardCategory.SURPRISE)
+ private val specialLudo=mapOf(3 to CardCategory.AFFECTION,6 to CardCategory.QUESTION,9 to CardCategory.CHALLENGE,12 to CardCategory.TOGETHER,15 to CardCategory.AFFECTION,18 to CardCategory.COUPON,23 to CardCategory.AFFECTION,26 to CardCategory.QUESTION,29 to CardCategory.CHALLENGE,32 to CardCategory.TOGETHER,35 to CardCategory.AFFECTION,38 to CardCategory.COUPON)
+ private val protocolDeck=listOf(
+  listOf(ProtocolStep("Heart Hug & synchronizacja","Usiądźcie naprzeciwko siebie, złapcie się za dłonie i przez trzy minuty spokojnie oddychajcie we własnym, wygodnym rytmie.",180,1),ProtocolStep("Wymiana czułych słów","Każda osoba mówi, co sprawia, że czuje się bezpiecznie i doceniana. Możecie pominąć dowolne pytanie.",60,1),ProtocolStep("Kontakt wzrokowy","Przez chwilę patrzcie sobie w oczy. Jeśli to niekomfortowe, wybierzcie inny rodzaj bliskości.",120,1)),
+  listOf(ProtocolStep("Mapa przyjemności","Zapytajcie partnera, jaki rodzaj delikatnego dotyku jest dziś mile widziany. Ustalcie granice przed rozpoczęciem.",180,2),ProtocolStep("Kontrast i uważność","Wypróbujcie dwa uzgodnione sposoby masażu dłoni lub ramion. Zatrzymajcie się, jeśli któreś z was tego chce.",120,2),ProtocolStep("Informacja zwrotna","Każda osoba opisuje, co było przyjemne, a co wolałaby zmienić. Bez oceniania.",90,2)),
+  listOf(ProtocolStep("Fala bliskości","Wybierzcie wspólnie gest czułości. Tempo i intensywność ustalacie razem.",180,3),ProtocolStep("Pauza i oddech","Zróbcie krótką przerwę, napijcie się wody i sprawdźcie, czy oboje nadal macie ochotę kontynuować.",60,3),ProtocolStep("Wspólny wybór","Zdecydujcie, czy chcecie kontynuować, zmienić aktywność, czy zakończyć tę rundę.",90,3)),
+  listOf(ProtocolStep("Pauza regeneracyjna","Zatrzymajcie aktywność. Usiądźcie wygodnie, rozluźnijcie ciało i zapytajcie siebie nawzajem, czego teraz potrzebujecie.",60,4),ProtocolStep("Powrót do komfortu","Wybierzcie spokojny gest, np. przytulenie, trzymanie za ręce albo chwilę osobnej przestrzeni.",90,4),ProtocolStep("Nowy początek","Ustalcie, czy chcecie rozpocząć nowy cykl, wybrać inną grę, czy zakończyć wieczór.",60,4))
+ )
+ fun start(state:GameState,game:GameType=state.selectedGame):GameState { val n=state.pawnCount.coerceIn(2,4); return state.copy(selectedGame=game,currentPlayer=0,journeyPositions=listOf(0,0),ludoPawns=listOf(List(n){Pawn()},List(n){Pawn()}),pendingLudoRoll=null,movablePawns=emptyList(),wheelHeat=0,wheelRounds=0,protocolPhase=1,protocolCardIndex=0,protocolCycle=1,coupons=emptyList(),usedCardIds=emptySet(),activeCard=null,finished=false,status="Zaczyna "+state.players[0].name+". Powodzenia!") }
+ fun rollJourney(state:GameState,dice:Int,random:Random=Random.Default):GameState { require(dice in 1..6); if(state.finished||state.selectedGame!=GameType.JOURNEY)return state; val p=state.currentPlayer; val next=(state.journeyPositions[p]+dice).coerceAtMost(29); val pos=state.journeyPositions.toMutableList().also{it[p]=next}; if(next==29)return state.copy(journeyPositions=pos,finished=true,status=state.players[p].name+" dociera do finału!"); return drawForCategory(state.copy(journeyPositions=pos),journeyCategories[(next-1).coerceAtLeast(0)%journeyCategories.size],"Pole "+(next+1),random) }
+ fun finishTurn(state:GameState):GameState { if(state.finished)return state; val next=1-state.currentPlayer; return state.copy(currentPlayer=next,activeCard=null,status="Teraz gra "+state.players[next].name+".") }
+ fun rollLudo(state:GameState,dice:Int):GameState { require(dice in 1..6); if(state.finished||(state.selectedGame!=GameType.LUDO_SPICY&&state.selectedGame!=GameType.LUDO_CLASSIC))return state; val pawns=state.ludoPawns[state.currentPlayer]; val movable=pawns.indices.filter{val p=pawns[it].progress;if(p == -1)dice==6 else p+dice<=43}; if(movable.isEmpty()){val n=if(dice==6)state.currentPlayer else 1-state.currentPlayer;return state.copy(currentPlayer=n,status="Brak możliwego ruchu. "+state.players[n].name+" — Twoja kolej.")}; return state.copy(pendingLudoRoll=dice,movablePawns=movable,status="Wybierz pionek do ruchu: "+movable.size+" możliwe.") }
+ fun moveLudoPawn(state:GameState,pawnIndex:Int,random:Random=Random.Default):GameState { val dice=state.pendingLudoRoll?:return state; if(pawnIndex !in state.movablePawns)return state; val player=state.currentPlayer; val own=state.ludoPawns[player].toMutableList(); val old=own[pawnIndex].progress; val progress=if(old == -1)0 else old+dice; own[pawnIndex]=Pawn(progress); val all=state.ludoPawns.toMutableList().also{it[player]=own}; val captured=mutableListOf<Int>(); val track=if(progress in 0..39)(progress+if(player==0)0 else 20)%40 else -1
+  if(state.selectedGame==GameType.LUDO_SPICY&&track>=0){val other=1-player;val op=all[other].toMutableList();op.indices.forEach{i->val v=op[i].progress;val ot=if(v in 0..39)(v+if(other==0)0 else 20)%40 else -1;if(ot==track&&track!=0&&track!=20){op[i]=Pawn();captured.add(i)}};all[other]=op}
+  val win=own.all{it.progress>=40};val coupons=if(progress>=40&&old<40&&state.selectedGame==GameType.LUDO_SPICY)state.coupons+"Złoty kupon — pionek dotarł do domku" else state.coupons;val nextPlayer=if(win||dice==6)player else 1-player
+  var next=state.copy(ludoPawns=all,pendingLudoRoll=null,movablePawns=emptyList(),currentPlayer=nextPlayer,coupons=coupons,finished=win,status=when{win->state.players[player].name+" wygrywa Chińczyka!";captured.isNotEmpty()->"Zbicie pionka! "+state.players[1-player].name+" wraca do bazy.";else->"Ruch wykonany. Teraz: "+state.players[nextPlayer].name})
+  if(win||state.selectedGame!=GameType.LUDO_SPICY)return next; val cat=specialLudo[track];if(cat!=null)next=drawForCategory(next,cat,"Pole specjalne",random);return next
+ }
+ fun spinWheel(state:GameState,random:Random=Random.Default):GameState {if(state.finished||state.selectedGame!=GameType.WHEEL)return state;val cats=listOf(CardCategory.QUESTION,CardCategory.AFFECTION,CardCategory.CHALLENGE,CardCategory.COUPON,CardCategory.TOGETHER,CardCategory.SURPRISE);val heat=(state.wheelHeat+20).coerceAtMost(100);return drawForCategory(state.copy(wheelHeat=heat,wheelRounds=state.wheelRounds+1,finished=heat==100),cats[random.nextInt(cats.size)],"Koło Namiętności",random)}
+ fun nextProtocolStep(state:GameState):GameState {if(state.selectedGame!=GameType.PROTOCOL||state.finished)return state;val deck=protocolDeck[state.protocolPhase-1];val step=deck[state.protocolCardIndex.coerceIn(deck.indices)];val card=GameCard("protocol-"+state.protocolCycle+"-"+state.protocolPhase+"-"+state.protocolCardIndex,step.title,step.text,CardCategory.CHALLENGE,Mood.MIXED,step.seconds);val index=state.protocolCardIndex+1;val phase=if(index>=deck.size)state.protocolPhase+1 else state.protocolPhase;return if(phase>4)state.copy(protocolPhase=1,protocolCardIndex=0,protocolCycle=state.protocolCycle+1,activeCard=card,status="Zakończono cykl. Możecie rozpocząć kolejny.") else state.copy(protocolPhase=phase,protocolCardIndex=if(phase==state.protocolPhase)index else 0,activeCard=card,status="Faza "+step.phase+": "+step.title)}
+ fun toggleRadioSilence(state:GameState)=state.copy(radioSilence=!state.radioSilence)
+ fun switchArchitect(state:GameState)=state.copy(architectPlayer=1-state.architectPlayer)
+ fun addCustomCard(state:GameState,title:String,text:String,category:CardCategory):GameState {val t=title.trim().take(45);val body=text.trim().take(260);if(t.isBlank()||body.isBlank())return state.copy(status="Uzupełnij tytuł i treść karty.");val c=GameCard("custom-"+System.currentTimeMillis(),t,body,category,state.mood,isCustom=true);return state.copy(customCards=state.customCards+c,status="Dodano własną kartę.")}
+ fun addCoupon(state:GameState,coupon:String)=state.copy(coupons=state.coupons+coupon.take(160))
+ fun selectGame(state:GameState,game:GameType)=state.copy(selectedGame=game,status="Wybrano: "+game.title)
+ fun selectMood(state:GameState,mood:Mood)=state.copy(mood=mood)
+ private fun drawForCategory(state:GameState,category:CardCategory,prefix:String,random:Random):GameState {val all=CardCatalog.cards+state.customCards;val filtered=all.filter{it.category==category&&(state.mood==Mood.MIXED||it.mood==Mood.MIXED||it.mood==state.mood)};val pool=if(filtered.isNotEmpty())filtered else all.filter{it.category==category};if(pool.isEmpty())return state.copy(status=prefix+". Brak kart w tej kategorii.");val unused=pool.filterNot{state.usedCardIds.contains(it.id)};val candidates=if(unused.isEmpty())pool else unused;val chosen=candidates[random.nextInt(candidates.size)];val coupons=if(chosen.category==CardCategory.COUPON)state.coupons+chosen.text else state.coupons;val used=if(unused.isEmpty())setOf(chosen.id)else state.usedCardIds+chosen.id;return state.copy(activeCard=chosen,usedCardIds=used,coupons=coupons,status=prefix+". "+chosen.title)}
 }
