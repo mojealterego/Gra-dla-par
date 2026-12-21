@@ -4,6 +4,7 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.nio.charset.StandardCharsets
 import java.util.Base64
+import java.util.UUID
 import java.util.Properties
 
 /**
@@ -11,7 +12,7 @@ import java.util.Properties
  * Format Properties + Base64 jest niezależny od Android Context i można go testować na JVM.
  */
 object GameStateCodec {
-    private const val VERSION = "8"
+    private const val VERSION = "9"
     private const val MAX_ITEMS = 1000
     private val encoder = Base64.getUrlEncoder().withoutPadding()
     private val decoder = Base64.getUrlDecoder()
@@ -19,6 +20,7 @@ object GameStateCodec {
     fun encode(state: GameState): String {
         val properties = Properties()
         properties.setProperty("schema_version", VERSION)
+        putText(properties, "session_id", state.sessionId.take(64))
         properties.setProperty("selected_game", state.selectedGame.name)
         properties.setProperty("mood", state.mood.name)
         properties.setProperty("current_player", state.currentPlayer.coerceIn(0, 1).toString())
@@ -99,7 +101,7 @@ object GameStateCodec {
         val properties = Properties()
         properties.load(ByteArrayInputStream(encoded.toByteArray(StandardCharsets.UTF_8)))
         val schemaVersion = properties.getProperty("schema_version") ?: error("Brak wersji zapisu")
-        require(schemaVersion == "1" || schemaVersion == "2" || schemaVersion == "3" || schemaVersion == "4" || schemaVersion == "5" || schemaVersion == "6" || schemaVersion == "7" || schemaVersion == VERSION)
+        require(schemaVersion == "1" || schemaVersion == "2" || schemaVersion == "3" || schemaVersion == "4" || schemaVersion == "5" || schemaVersion == "6" || schemaVersion == "7" || schemaVersion == "8" || schemaVersion == VERSION)
 
         val game = enumValue<GameType>(requiredText(properties, "selected_game"))
         val mood = enumValue<Mood>(requiredText(properties, "mood"))
@@ -137,6 +139,7 @@ object GameStateCodec {
         } else null
 
         GameState(
+            sessionId = properties.getProperty("session_id")?.let { String(decoder.decode(it), StandardCharsets.UTF_8).take(64) }?.takeIf { it.isNotBlank() } ?: UUID.randomUUID().toString(),
             selectedGame = game,
             mood = mood,
             players = players,
