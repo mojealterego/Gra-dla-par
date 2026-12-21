@@ -20,14 +20,15 @@ W skrypcie używane są identyfikatory `BOARD_LAYOUT`, `TILE_STYLES` i `CARDS_DB
 ## Aktualny status portowania
 ### Zaimplementowane
 - Pięć trybów dostępnych z poziomu menu.
-- Podstawowa plansza Journey 30 pól w układzie serpentynowym 5×6; ruch po niej jest obsługiwany przez silnik domenowy.
+- Plansza Journey 30 pól w układzie serpentynowym 5×6 z animowanymi znacznikami obu graczy, wyróżnionym START/META i ruchem obsługiwanym przez silnik domenowy.
 - Plansza Ludo 11×11, 40 pól toru, cztery pozycje domku i cztery pola bazy na gracza.
 - Wyjście z bazy, do trzech prób uzyskania 6, blokada współdzielenia pola przez własne pionki, zbicia, ruch do domku, dodatkowy rzut po 6 oraz punkty serc.
 - Koło Namiętności z ośmioma wariantami, nagrodami ×1/×2 i rozliczeniem termometru po wykonaniu zadania.
 - Karty-niespodzianki Journey z sześcioma efektami gameplay: MOVE_FORWARD, EXTRA_ROLL, BONUS_HEARTS, PULL_PARTNER, MOVE_BACK_WITH_HEARTS i SWAP_POSITIONS.
+- Ochrona przed ponownym rzutem Journey/Ludo, gdy trwa rozstrzygnięcie; ograniczenie podwójnego przechodzenia kroków protokołu.
 - Architektura Intymności: przełączanie ról, cisza radiowa, timer karty, Bypass i rotacyjne karty re-inicjacji.
 - Karty, kupony, własne wpisy i ekrany podsumowania rozgrywki.
-- Zapis offline-first całego stanu sesji w SharedPreferences, migracje schematu v1–v6 i testy odtwarzania danych Unicode i efektów kart.
+- Zapis offline-first całego stanu sesji w SharedPreferences, migracje schematu v1–v6 z metadanymi efektów kart i testy odtwarzania danych Unicode i efektów kart.
 - Ekran finału z wyborem jednej z czterech nagród głównych.
 
 ### Otwarte ograniczenia
@@ -43,5 +44,5 @@ W skrypcie używane są identyfikatory `BOARD_LAYOUT`, `TILE_STYLES` i `CARDS_DB
 - Czyste moduły domenowe Kotlin/JVM były kompilowane przez `kotlinc`.
 - Testy domenowe uruchamiano przez lekki runner kompatybilny z używanymi asercjami JUnit; nie jest to uruchomienie Gradle/JUnit z projektu.
 - Odrębne scenariusze symulacyjne domeny sprawdzają przejścia stanów i reguły.
-- Wyniki ostatniego lokalnego uruchomienia: 34/34 metod testowych oraz 21/21 scenariuszy symulacyjnych.
+- Wyniki ostatniego lokalnego uruchomienia: 36/36 metod testowych oraz 21/21 scenariuszy symulacyjnych.
 - Kompilacja Android/Compose, generowanie APK, testy na emulatorze i urządzeniu pozostają niezweryfikowane.
