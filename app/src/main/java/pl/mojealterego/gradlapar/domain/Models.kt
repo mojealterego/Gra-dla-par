@@ -39,6 +39,8 @@ data class GameState(
     val players: List<Player> = listOf(Player("Ona", "❤️"), Player("On", "🌙")),
     val currentPlayer: Int = 0,
     val journeyPositions: List<Int> = listOf(0, 0),
+    val lastDiceRoll: Int = 1,
+    val diceRollCount: Int = 0,
     val ludoPawns: List<List<Pawn>> = listOf(List(2) { Pawn() }, List(2) { Pawn() }),
     val pawnCount: Int = 2,
     val pendingLudoRoll: Int? = null,
