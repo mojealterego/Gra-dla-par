@@ -49,6 +49,8 @@ data class GameState(
     val extraRollPending: Boolean = false,
     val wheelHeat: Int = 0,
     val wheelRounds: Int = 0,
+    val lastWheelSlice: Int = -1,
+    val wheelSpinCount: Int = 0,
     val protocolPhase: Int = 1,
     val protocolCardIndex: Int = 0,
     val protocolCycle: Int = 1,
