@@ -1,6 +1,12 @@
 package pl.mojealterego.gradlapar.domain
 import kotlin.random.Random
 object GameEngine {
+ val finalPrizes=listOf(
+  "💆‍♀️ Długi, zmysłowy masaż z olejkiem jeszcze dziś wieczorem",
+  "🥂 Zorganizowanie wymarzonej randki-niespodzianki od A do Z",
+  "🔥 Spełnienie jednej wybranej fantazji lub gorącego życzenia zwycięzcy",
+  "🥐 Leniwy poranek ze śniadaniem do łóżka i kawą bez kiwnięcia palcem"
+ )
  private val journeyCategories=listOf(CardCategory.QUESTION,CardCategory.AFFECTION,CardCategory.CHALLENGE,CardCategory.TOGETHER,CardCategory.SURPRISE,CardCategory.QUESTION,CardCategory.COUPON,CardCategory.AFFECTION,CardCategory.CHALLENGE,CardCategory.TOGETHER,CardCategory.QUESTION,CardCategory.AFFECTION,CardCategory.SURPRISE,CardCategory.CHALLENGE,CardCategory.COUPON,CardCategory.QUESTION,CardCategory.TOGETHER,CardCategory.AFFECTION,CardCategory.CHALLENGE,CardCategory.QUESTION,CardCategory.SURPRISE,CardCategory.AFFECTION,CardCategory.TOGETHER,CardCategory.CHALLENGE,CardCategory.QUESTION,CardCategory.COUPON,CardCategory.AFFECTION,CardCategory.SURPRISE)
  private data class WheelSlice(val category: CardCategory?, val bonusHearts: Int, val spicyMix: Boolean = false)
  private val wheelSlices=listOf(
@@ -20,8 +26,8 @@ object GameEngine {
   ProtocolStep("Re-inicjacja: nowy gest","Wybierzcie inny, obustronnie komfortowy gest bliskości. Każda osoba może zaproponować alternatywę lub odmówić.",180,2),
   ProtocolStep("Re-inicjacja: wspólne granice","Ustalcie, co dziś jest mile widziane, czego nie chcecie i jaki sygnał oznacza natychmiastową pauzę.",150,2)
  )
- fun start(state:GameState,game:GameType=state.selectedGame):GameState { val n=state.pawnCount.coerceIn(2,4); val resetPlayers=state.players.map { it.copy(position=0,hearts=0) }; return state.copy(selectedGame=game,players=resetPlayers,currentPlayer=0,journeyPositions=listOf(0,0),ludoPawns=listOf(List(n){Pawn()},List(n){Pawn()}),pendingLudoRoll=null,movablePawns=emptyList(),baseAttempts=0,extraRollPending=false,wheelHeat=0,wheelRounds=0,protocolPhase=1,protocolCardIndex=0,protocolCycle=1,protocolBypassAvailable=false,coupons=emptyList(),usedCardIds=emptySet(),activeCard=null,activeCardTarget=null,activeCardBonusHearts=1,activeWheelHeatBonus=0,activeCardIsWheel=false,finished=false,status="Zaczyna "+state.players[0].name+". Powodzenia!") }
- fun rollJourney(state:GameState,dice:Int,random:Random=Random.Default):GameState { require(dice in 1..6); if(state.finished||state.selectedGame!=GameType.JOURNEY)return state; val p=state.currentPlayer; val next=(state.journeyPositions[p]+dice).coerceAtMost(29); val pos=state.journeyPositions.toMutableList().also{it[p]=next}; if(next==29)return state.copy(journeyPositions=pos,finished=true,status=state.players[p].name+" dociera do finału!"); return drawForCategory(state.copy(journeyPositions=pos),journeyCategories[(next-1).coerceAtLeast(0)%journeyCategories.size],"Pole "+(next+1),random) }
+ fun start(state:GameState,game:GameType=state.selectedGame):GameState { val n=state.pawnCount.coerceIn(2,4); val resetPlayers=state.players.map { it.copy(position=0,hearts=0) }; return state.copy(selectedGame=game,players=resetPlayers,currentPlayer=0,journeyPositions=listOf(0,0),ludoPawns=listOf(List(n){Pawn()},List(n){Pawn()}),pendingLudoRoll=null,movablePawns=emptyList(),baseAttempts=0,extraRollPending=false,wheelHeat=0,wheelRounds=0,protocolPhase=1,protocolCardIndex=0,protocolCycle=1,protocolBypassAvailable=false,coupons=emptyList(),usedCardIds=emptySet(),activeCard=null,activeCardTarget=null,activeCardBonusHearts=1,activeWheelHeatBonus=0,activeCardIsWheel=false,winnerPlayer=null,finalPrize=null,finished=false,status="Zaczyna "+state.players[0].name+". Powodzenia!") }
+ fun rollJourney(state:GameState,dice:Int,random:Random=Random.Default):GameState { require(dice in 1..6); if(state.finished||state.selectedGame!=GameType.JOURNEY)return state; val p=state.currentPlayer; val next=(state.journeyPositions[p]+dice).coerceAtMost(29); val pos=state.journeyPositions.toMutableList().also{it[p]=next}; if(next==29)return state.copy(journeyPositions=pos,winnerPlayer=p,finalPrize=null,finished=true,status=state.players[p].name+" dociera do finału!"); return drawForCategory(state.copy(journeyPositions=pos),journeyCategories[(next-1).coerceAtLeast(0)%journeyCategories.size],"Pole "+(next+1),random) }
  fun finishTurn(state:GameState):GameState {
   if(state.finished)return state.copy(activeCard=null,activeCardTarget=null)
   if(state.extraRollPending){
@@ -105,6 +111,8 @@ object GameEngine {
    activeCardTarget=null,
    currentPlayer=player,
    finished=won,
+   winnerPlayer=if(won)player else state.winnerPlayer,
+   finalPrize=if(won)null else state.finalPrize,
    status=when {
     won -> state.players[player].name+" wygrywa Chińczyka!"
     captured -> "Zbicie pionka! "+state.players[player].name+" zdobywa 1 ❤️."
@@ -175,7 +183,7 @@ object GameEngine {
   )
   if(wheel&&completed&&heat>=100){
    val winner=if(players[0].hearts>=players[1].hearts)0 else 1
-   return updated.copy(finished=true,status=players[winner].name+" wygrywa Koło Namiętności!")
+   return updated.copy(finished=true,winnerPlayer=winner,finalPrize=null,status=players[winner].name+" wygrywa Koło Namiętności!")
   }
   val afterTurn=finishTurn(updated)
   return if(completed)afterTurn else afterTurn.copy(
@@ -213,6 +221,11 @@ object GameEngine {
   val card=GameCard("protocol-"+nextCycle+"-2-"+deckIndex,step.title,step.text,CardCategory.CHALLENGE,Mood.MIXED,step.seconds)
   val players=state.players.map{it.copy(hearts=it.hearts+3)}
   return state.copy(players=players,protocolPhase=2,protocolCardIndex=deckIndex+1,protocolCycle=nextCycle,protocolBypassAvailable=false,activeCard=card,activeCardTarget=state.architectPlayer,activeCardBonusHearts=0,activeWheelHeatBonus=0,activeCardIsWheel=false,status="Re-inicjacja pętli #"+nextCycle+". +3 ❤️ dla obojga.")
+ }
+ fun chooseFinalPrize(state:GameState,prize:String):GameState {
+  val winner=state.winnerPlayer?:return state
+  if(!state.finished||winner !in state.players.indices||prize !in finalPrizes)return state
+  return state.copy(finalPrize=prize,status="🏆 "+state.players[winner].name+" wybiera nagrodę główną.")
  }
  fun toggleRadioSilence(state:GameState)=state.copy(radioSilence=!state.radioSilence)
  fun switchArchitect(state:GameState)=state.copy(architectPlayer=1-state.architectPlayer)
