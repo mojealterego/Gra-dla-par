@@ -219,7 +219,11 @@ object GameEngine {
  }
  fun nextProtocolStep(state:GameState,awardCompletion:Boolean=true):GameState {
   if(state.selectedGame!=GameType.PROTOCOL||state.finished)return state
-  if(state.protocolPhase==3&&state.protocolBypassAvailable)return state
+  if(state.protocolPhase==3&&state.protocolCardIndex>=protocolDeck[2].size){
+   if(state.protocolBypassAvailable)return state
+   val players=if(awardCompletion&&state.activeCard!=null)state.players.map{it.copy(hearts=it.hearts+1)} else state.players
+   return state.copy(players=players,protocolBypassAvailable=true,activeCard=null,activeCardTarget=null,status="Faza 3 zakończona. Możecie uruchomić Bypass albo zakończyć sesję.")
+  }
   if(state.protocolPhase==4&&state.protocolCardIndex>=protocolDeck[3].size)return reinitiateProtocolLoop(state)
   val deck=if(state.protocolPhase==2&&state.protocolCycle>1)protocolReinitDeck+protocolDeck[1] else protocolDeck[state.protocolPhase-1]
   val index=state.protocolCardIndex.coerceIn(deck.indices)
@@ -227,9 +231,6 @@ object GameEngine {
   val card=GameCard("protocol-"+state.protocolCycle+"-"+state.protocolPhase+"-"+index,step.title,step.text,CardCategory.CHALLENGE,Mood.MIXED,step.seconds)
   val players=if(awardCompletion&&state.activeCard!=null&&state.protocolPhase in 1..3)state.players.map{it.copy(hearts=it.hearts+1)} else state.players
   val nextIndex=index+1
-  if(state.protocolPhase==3&&nextIndex>=deck.size){
-   return state.copy(players=players,protocolCardIndex=nextIndex,protocolBypassAvailable=true,activeCard=null,activeCardTarget=null,status="Faza 3 zakończona. Możecie uruchomić Bypass albo zakończyć sesję.")
-  }
   val nextPhase=if(nextIndex>=deck.size&&state.protocolPhase<3)state.protocolPhase+1 else state.protocolPhase
   return state.copy(players=players,protocolPhase=nextPhase,protocolCardIndex=if(nextPhase==state.protocolPhase)nextIndex else 0,activeCard=card,activeCardTarget=state.architectPlayer,activeCardBonusHearts=0,activeWheelHeatBonus=0,activeCardIsWheel=false,status="Faza "+step.phase+": "+step.title)
  }
