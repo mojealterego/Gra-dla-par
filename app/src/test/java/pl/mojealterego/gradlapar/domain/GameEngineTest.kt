@@ -128,6 +128,35 @@ class GameEngineTest {
         assertEquals(11, state.players[1].hearts)
     }
 
+    @Test fun protocolBypassCanStartDuringPhaseThreeBeforeItEnds() {
+        var state = GameEngine.start(GameState(), GameType.PROTOCOL)
+        repeat(7) { state = GameEngine.nextProtocolStep(state) }
+        assertEquals(3, state.protocolPhase)
+        assertEquals("Fala bliskości", state.activeCard?.title)
+
+        val bypass = GameEngine.triggerProtocolBypass(state)
+        assertEquals(4, bypass.protocolPhase)
+        assertEquals("Pauza regeneracyjna", bypass.activeCard?.title)
+        assertFalse(bypass.protocolBypassAvailable)
+    }
+
+    @Test fun protocolReinitRotatesCardsAndCannotAwardTwice() {
+        val state = GameState(
+            selectedGame = GameType.PROTOCOL,
+            protocolPhase = 4,
+            protocolCycle = 2,
+            players = listOf(Player("A", "A", hearts = 10), Player("B", "B", hearts = 8))
+        )
+        val reinitialized = GameEngine.reinitiateProtocolLoop(state)
+        assertEquals(3, reinitialized.protocolCycle)
+        assertEquals(2, reinitialized.protocolPhase)
+        assertEquals(2, reinitialized.protocolCardIndex)
+        assertEquals("Re-inicjacja: nowy gest", reinitialized.activeCard?.title)
+        assertEquals(13, reinitialized.players[0].hearts)
+        assertEquals(11, reinitialized.players[1].hearts)
+        assertEquals(reinitialized, GameEngine.reinitiateProtocolLoop(reinitialized))
+    }
+
     @Test fun savedGameRoundTripsAllGameplayStateAndUnicode() {
         val base = GameEngine.start(
             GameState(
