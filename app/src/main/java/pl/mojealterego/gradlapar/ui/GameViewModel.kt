@@ -53,6 +53,8 @@ class GameViewModel(private val repository: GameRepository) : ViewModel() {
     fun dismissCard() = mutate { GameEngine.dismissCard(it) }
     fun toggleSilence() = mutate { GameEngine.toggleRadioSilence(it) }
     fun swapArchitect() = mutate { GameEngine.switchArchitect(it) }
+    fun triggerProtocolBypass() = mutate { GameEngine.triggerProtocolBypass(it) }
+    fun reinitiateProtocolLoop() = mutate { GameEngine.reinitiateProtocolLoop(it) }
 
     fun addCard(title: String, text: String, category: CardCategory) {
         synchronized(mutationLock) {
