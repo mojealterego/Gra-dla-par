@@ -1,0 +1,56 @@
+package pl.mojealterego.gradlapar.domain
+
+enum class GameType(val title: String, val icon: String) {
+    JOURNEY("Podróż we Dwoje", "🗺️"),
+    LUDO_SPICY("Chińczyk dla Par", "🎯"),
+    LUDO_CLASSIC("Klasyczny Chińczyk", "♟️"),
+    WHEEL("Koło Namiętności", "🎡"),
+    PROTOCOL("Architektura Intymności", "🧬")
+}
+
+enum class Mood(val title: String) {
+    MIXED("Mieszany"), ROMANTIC("Romantyczny+"), PLAYFUL("Szalony & Flirt"), SPICY("Gorący & Pikantny")
+}
+
+enum class CardCategory(val label: String, val icon: String) {
+    QUESTION("Pytanie", "💬"), AFFECTION("Czułość", "💋"), CHALLENGE("Wyzwanie", "🎲"),
+    TOGETHER("Razem", "💞"), COUPON("Kupon", "🎁"), SURPRISE("Niespodzianka", "✨")
+}
+
+data class Player(val name: String, val avatar: String, val position: Int = 0, val hearts: Int = 0)
+data class GameCard(
+    val id: String,
+    val title: String,
+    val text: String,
+    val category: CardCategory,
+    val mood: Mood = Mood.MIXED,
+    val seconds: Int = 0,
+    val isCustom: Boolean = false
+)
+data class Pawn(val progress: Int = -1)
+data class ProtocolStep(val title: String, val text: String, val seconds: Int, val phase: Int)
+data class GameState(
+    val selectedGame: GameType = GameType.JOURNEY,
+    val mood: Mood = Mood.MIXED,
+    val players: List<Player> = listOf(Player("Ona", "❤️"), Player("On", "🌙")),
+    val currentPlayer: Int = 0,
+    val journeyPositions: List<Int> = listOf(0, 0),
+    val ludoPawns: List<List<Pawn>> = listOf(emptyList(), emptyList()),
+    val pawnCount: Int = 2,
+    val pendingLudoRoll: Int? = null,
+    val movablePawns: List<Int> = emptyList(),
+    val wheelHeat: Int = 0,
+    val wheelRounds: Int = 0,
+    val protocolPhase: Int = 1,
+    val protocolCardIndex: Int = 0,
+    val protocolCycle: Int = 1,
+    val architectPlayer: Int = 0,
+    val radioSilence: Boolean = false,
+    val soundEnabled: Boolean = true,
+    val coupons: List<String> = emptyList(),
+    val customCards: List<GameCard> = emptyList(),
+    val usedCardIds: Set<String> = emptySet(),
+    val activeCard: GameCard? = null,
+    val status: String = "Wybierz grę i rozpocznij wieczór.",
+    val finished: Boolean = false
+)
