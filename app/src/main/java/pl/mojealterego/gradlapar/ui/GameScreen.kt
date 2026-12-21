@@ -122,8 +122,10 @@ private val WheelLabels=listOf(
  LaunchedEffect(spinCount,selectedSlice){
   if(spinCount!=previousSpinCount&&selectedSlice in 0..7){
    previousSpinCount=spinCount
-   val normalized=rotation.value%360f
-   val target=normalized+1440f+((360f-(selectedSlice*45f+22.5f))%360f)
+   val normalized=((rotation.value%360f)+360f)%360f
+   val finalAngle=(360f-(selectedSlice*45f+22.5f))%360f
+   val alignmentDelta=(finalAngle-normalized+360f)%360f
+   val target=rotation.value+1440f+alignmentDelta
    rotation.animateTo(target,animationSpec=tween(durationMillis=3600,easing=androidx.compose.animation.core.FastOutSlowInEasing))
   }else if(previousSpinCount==0&&spinCount==0){
    previousSpinCount=0
