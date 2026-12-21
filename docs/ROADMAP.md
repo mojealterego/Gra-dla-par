@@ -26,7 +26,8 @@
 - [x] Wybór 2 lub 4 pionków na gracza.
 - [ ] Animacja ruchu pionków i pozostałe efekty planszy.
 - [ ] Pełna talia kart i zgodność tekstów z zatwierdzonym źródłem.
-- [ ] Ekran finału, ponowna gra, historia rozgrywek.
+- [x] Ekran finału z nazwą zwycięzcy, punktacją i wyborem czterech nagród głównych; nowa gra resetuje wynik.
+- [ ] Historia rozgrywek.
 - [ ] Minutniki z pauzą/wznowieniem i powiadomieniem dźwiękowym.
 - [ ] Efekty dźwiękowe i wibracje z przełącznikiem.
 
@@ -39,10 +40,10 @@
 - [x] Twardy limit 1000 własnych kart oraz odświeżanie tylko użytej kategorii talii.
 - [x] Odtwarzanie rozgrywki po ponownym uruchomieniu aplikacji.
 - [x] Bezpieczny fallback dla uszkodzonego zapisu i nieznanej wersji schematu.
-- [x] Migracja zapisu v1/v2/v3 do v4 z domyślnym stanem Bypassu protokołu.
-- [ ] Migracje kolejnych wersji lokalnego schematu (obecnie schemat v4).
+- [x] Migracja zapisu v1/v2/v3/v4 do v5 z domyślnym stanem Bypassu protokołu i wynikiem finału.
+- [ ] Migracje kolejnych wersji lokalnego schematu (obecnie schemat v5).
 - [ ] Idempotentne akcje i ochrona przed wielokrotnym kliknięciem.
-- [x] Lokalna kompilacja czystej domeny Kotlin/JVM i 26 testów jednostkowych logiki domenowej (stan 21.12.2026; bez Android SDK).
+- [x] Lokalna kompilacja czystej domeny Kotlin/JVM i 27 testów jednostkowych logiki domenowej (stan 21.12.2026; bez Android SDK).
 - [ ] Dalsze testy brzegowe i testy właściwości silnika.
 - [ ] Testy UI i testy instrumentacyjne na emulatorze.
 - [ ] Testy dostępności, TalkBack, kontrastu i rozmiarów ekranu.
