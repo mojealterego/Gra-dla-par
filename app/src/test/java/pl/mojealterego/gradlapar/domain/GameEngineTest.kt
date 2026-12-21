@@ -33,6 +33,8 @@ class GameEngineTest {
     @Test fun journeyMovesCurrentPlayerAndTurnCanAdvance() {
         val state = GameEngine.start(GameState(), GameType.JOURNEY)
         val moved = GameEngine.rollJourney(state, 6, Random(2))
+        assertEquals(6, moved.lastDiceRoll)
+        assertEquals(1, moved.diceRollCount)
         assertEquals(6, moved.journeyPositions[0])
         assertEquals(0, moved.journeyPositions[1])
         val next = GameEngine.finishTurn(moved)
@@ -180,6 +182,8 @@ class GameEngineTest {
         val state = base.copy(
             currentPlayer = 1,
             journeyPositions = listOf(12, 21),
+            lastDiceRoll = 5,
+            diceRollCount = 17,
             ludoPawns = listOf(
                 listOf(Pawn(3), Pawn(-1), Pawn(40), Pawn(43)),
                 listOf(Pawn(0), Pawn(8), Pawn(-1), Pawn(15))
@@ -350,6 +354,20 @@ class GameEngineTest {
         assertEquals(1, skipped.currentPlayer)
     }
 
+    @Test fun diceResultAndCounterUpdateForRepeatedIdenticalRollsAndReset() {
+        var state = GameEngine.start(GameState(), GameType.JOURNEY)
+        state = GameEngine.rollJourney(state, 3, Random(31))
+        assertEquals(3, state.lastDiceRoll)
+        assertEquals(1, state.diceRollCount)
+        state = GameEngine.finishTurn(state)
+        state = GameEngine.rollJourney(state, 3, Random(32))
+        assertEquals(3, state.lastDiceRoll)
+        assertEquals(2, state.diceRollCount)
+        state = GameEngine.start(state, GameType.JOURNEY)
+        assertEquals(1, state.lastDiceRoll)
+        assertEquals(0, state.diceRollCount)
+    }
+
     @Test fun soundSettingIsPersistedAndCanBeSetIdempotently() {
         val state = GameState(soundEnabled = true)
         val disabled = GameEngine.setSoundEnabled(state, false)
@@ -448,10 +466,10 @@ class GameEngineTest {
         assertNull(moved.activeCard)
     }
 
-    @Test fun savedGameMigratesV1ToV6WithSafeDefaults() {
+    @Test fun savedGameMigratesV1ToV7WithSafeDefaults() {
         val current = GameStateCodec.encode(GameState())
         val legacy = current
-            .replace("schema_version=6", "schema_version=1")
+            .replace("schema_version=7", "schema_version=1")
             .lineSequence()
             .filterNot { line ->
                 line.startsWith("base_attempts=") ||
@@ -463,6 +481,8 @@ class GameEngineTest {
                     line.startsWith("protocol_bypass_available=") ||
                     line.startsWith("winner_player=") ||
                     line.startsWith("final_prize=") ||
+                    line.startsWith("last_dice_roll=") ||
+                    line.startsWith("dice_roll_count=") ||
                     line.startsWith("active_card.effect=") ||
                     line.startsWith("active_card.effect_value=")
             }
@@ -479,6 +499,8 @@ class GameEngineTest {
         assertFalse(restored?.protocolBypassAvailable ?: true)
         assertNull(restored?.winnerPlayer)
         assertNull(restored?.finalPrize)
+        assertEquals(1, restored?.lastDiceRoll)
+        assertEquals(0, restored?.diceRollCount)
     }
 
     @Test fun drawingAgainFromOneCategoryDoesNotForgetOtherCategories() {
