@@ -59,5 +59,7 @@ data class GameState(
     val activeWheelHeatBonus: Int = 0,
     val activeCardIsWheel: Boolean = false,
     val status: String = "Wybierz grę i rozpocznij wieczór.",
+    val winnerPlayer: Int? = null,
+    val finalPrize: String? = null,
     val finished: Boolean = false
 )
