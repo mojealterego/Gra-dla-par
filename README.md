@@ -10,11 +10,12 @@ Natywna aplikacja Android w Kotlinie i Jetpack Compose, rozwijana na bazie proje
 - Testy jednostkowe logiki domenowej, reguł trybów, nagród i migracji zapisów.
 - Efekty kart-niespodzianek w trybie Journey, zapisywane i odtwarzane razem z kartą.
 - Animowane znaczniki pionków na planszy Journey oraz blokowanie kolejnego rzutu przy otwartej karcie.
+- Lokalne sygnały dźwiękowe, wibracje i powiadomienie końca timera, sterowane wspólnym przełącznikiem.
 - Ekran zwycięstwa z punktacją oraz wyborem jednej z czterech nagród źródłowych.
 - Brak backendu, kont i wymaganej sieci.
 
 ## Wznowienie rozgrywki
-Stan gry (schemat v6) jest automatycznie zapisywany po każdej zmianie; zapis obejmuje także zwycięzcę i wybraną nagrodę finałową. Po ponownym uruchomieniu aplikacja odtwarza graczy, wybrany tryb, pozycje, pionki, postęp koła, fazę protokołu, karty wraz z efektami, kupony i status rundy. Zapis ma jawny numer schematu; nieznany albo uszkodzony zapis jest odrzucany z bezpiecznym powrotem do nowej sesji.
+Stan gry (schemat v6) jest automatycznie zapisywany po każdej zmianie; zapis obejmuje także zwycięzcę, wybraną nagrodę finałową i preferencję dźwięku/wibracji. Po ponownym uruchomieniu aplikacja odtwarza graczy, wybrany tryb, pozycje, pionki, postęp koła, fazę protokołu, karty wraz z efektami, kupony i status rundy. Zapis ma jawny numer schematu; nieznany albo uszkodzony zapis jest odrzucany z bezpiecznym powrotem do nowej sesji.
 
 ## Uruchomienie
 Wymagania: JDK 17+, Android SDK Platform 35 oraz skonfigurowany emulator lub urządzenie z Androidem 8.0+.
