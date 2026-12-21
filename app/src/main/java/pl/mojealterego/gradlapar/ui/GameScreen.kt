@@ -1,6 +1,7 @@
 package pl.mojealterego.gradlapar.ui
 import android.media.AudioManager
 import android.media.ToneGenerator
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -15,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
@@ -50,9 +52,11 @@ private val Plum=Color(0xFF120816);private val Panel=Color(0xFF2A1433);private v
  item{PanelCard{
   Text("Rozgrywka",color=Gold,fontWeight=FontWeight.Bold);Text(state.status,color=Color.White,fontSize=14.sp);Text("Aktywny gracz: "+state.players[state.currentPlayer].name,color=Rose,fontWeight=FontWeight.Bold);Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween,modifier=Modifier.fillMaxWidth()){Text("Dźwięk i wibracje",color=Gold,fontSize=12.sp);Switch(checked=state.soundEnabled,onCheckedChange=viewModel::setSoundEnabled)}
   if(state.selectedGame==GameType.JOURNEY)Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){state.players.forEachIndexed{i,p->Column(Modifier.weight(1f)){Text(p.avatar+" "+p.name,color=Color.White);LinearProgressIndicator(progress={state.journeyPositions[i]/29f},modifier=Modifier.fillMaxWidth());Text((state.journeyPositions[i]+1).toString()+" / 30 pól",color=Gold,fontSize=12.sp)}}}
+  if(state.selectedGame==GameType.JOURNEY)DiceDisplay(state.lastDiceRoll,state.diceRollCount)
   if(state.selectedGame==GameType.JOURNEY)JourneyBoard(state)
   if(state.selectedGame==GameType.WHEEL){LinearProgressIndicator(progress={state.wheelHeat/100f},modifier=Modifier.fillMaxWidth());Text("Termometr Wieczoru: "+state.wheelHeat+"% • Runda "+state.wheelRounds,color=Gold);Text("Serca: "+state.players[0].name+" "+state.players[0].hearts+" ❤️  |  "+state.players[1].name+" "+state.players[1].hearts+" ❤️",color=Rose,fontSize=12.sp)}
   if(state.selectedGame==GameType.LUDO_SPICY||state.selectedGame==GameType.LUDO_CLASSIC){Text("Pionki "+state.players[0].name+": "+state.ludoPawns[0].count{it.progress>=40}+"/"+state.pawnCount+" • ❤️ "+state.players[0].hearts,color=Rose);Text("Pionki "+state.players[1].name+": "+state.ludoPawns[1].count{it.progress>=40}+"/"+state.pawnCount+" • ❤️ "+state.players[1].hearts,color=Rose);Text("Liczba pionków na gracza",color=Gold,fontSize=12.sp);Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){FilterChip(selected=state.pawnCount==2,onClick={viewModel.choosePawnCount(2)},label={Text("2 • Szybka gra")});FilterChip(selected=state.pawnCount==4,onClick={viewModel.choosePawnCount(4)},label={Text("4 • Pełna gra")})};if(state.baseAttempts>0)Text("Próby wyjścia z bazy: "+(3-state.baseAttempts)+"/3",color=Gold);if(state.pendingLudoRoll!=null){Text("Wyrzucono "+state.pendingLudoRoll+" — wybierz pionek:",color=Gold);Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){state.movablePawns.forEach{i->Button(onClick={viewModel.movePawn(i)}){Text("Pionek "+(i+1))}}}}}
+  if(state.selectedGame==GameType.LUDO_SPICY||state.selectedGame==GameType.LUDO_CLASSIC)DiceDisplay(state.lastDiceRoll,state.diceRollCount)
   if(state.selectedGame==GameType.LUDO_SPICY||state.selectedGame==GameType.LUDO_CLASSIC)LudoBoard(state,viewModel::movePawn)
   if(state.selectedGame==GameType.PROTOCOL){Text("Faza "+state.protocolPhase+"/4 • Cykl "+state.protocolCycle,color=Rose);Text("Architekt: "+state.players[state.architectPlayer].name+" • Odbiorca: "+state.players[1-state.architectPlayer].name,color=Rose,fontSize=12.sp);Text(if(state.radioSilence)"🤫 Cisza radiowa aktywna" else "🔊 Cisza radiowa wyłączona",color=Gold);Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){OutlinedButton(onClick=viewModel::toggleSilence){Text("Cisza ON/OFF")};OutlinedButton(onClick=viewModel::swapArchitect){Text("Zamień role")}};if(state.protocolPhase==3&&(state.activeCard!=null||state.protocolBypassAvailable)){Button(onClick=viewModel::triggerProtocolBypass,modifier=Modifier.fillMaxWidth()){Text("⚡ Uruchom Bypass")}};if(state.protocolPhase==4){OutlinedButton(onClick=viewModel::reinitiateProtocolLoop,modifier=Modifier.fillMaxWidth()){Text("♾️ Re-inicjuj pętlę teraz")}}}
   Button(onClick={viewModel.start()},modifier=Modifier.fillMaxWidth()){Text("Nowa rozgrywka")}
@@ -78,6 +82,34 @@ private val Plum=Color(0xFF120816);private val Panel=Color(0xFF2A1433);private v
 @Composable private fun PanelCard(content:@Composable ColumnScope.()->Unit){Card(modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(22.dp),colors=CardDefaults.cardColors(containerColor=Panel.copy(alpha=.94f))){Column(modifier=Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp),content=content)}}
 @Composable private fun ChoiceRow(label:String,selected:Boolean,onClick:()->Unit){Surface(onClick=onClick,shape=RoundedCornerShape(14.dp),color=if(selected)Color(0xFF74334F)else Color(0xFF1B1021),modifier=Modifier.fillMaxWidth()){Text(label,color=Color.White,modifier=Modifier.padding(horizontal=14.dp,vertical=13.dp),fontWeight=if(selected)FontWeight.Bold else FontWeight.Normal)}}
 
+
+@Composable private fun DiceDisplay(value:Int,rollCount:Int){
+ val rotation=remember{Animatable(0f)}
+ var face by remember{mutableIntStateOf(value)}
+ var previousRollCount by remember{mutableIntStateOf(rollCount)}
+ LaunchedEffect(rollCount){
+  if(rollCount!=previousRollCount){
+   previousRollCount=rollCount
+   rotation.snapTo(0f)
+   repeat(10){step->
+    face=((rollCount+step)%6)+1
+    rotation.animateTo((step+1)*72f,animationSpec=tween(durationMillis=36))
+   }
+   face=value
+  }else face=value
+ }
+ Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
+  Surface(shape=RoundedCornerShape(12.dp),color=Color(0xFFFFF3F4),shadowElevation=4.dp){
+   Box(Modifier.size(46.dp).graphicsLayer(rotationZ=rotation.value),contentAlignment=Alignment.Center){
+    Text(face.toString(),color=Plum,fontSize=24.sp,fontWeight=FontWeight.Bold)
+   }
+  }
+  Column{
+   Text("Wynik kostki: "+value,color=Gold,fontWeight=FontWeight.Bold)
+   Text(if(rollCount==0)"Kostka gotowa" else "Rzut #"+rollCount,color=Rose,fontSize=11.sp)
+  }
+ }
+}
 
 @Composable private fun JourneyBoard(state:GameState){
  BoxWithConstraints(Modifier.fillMaxWidth()){
