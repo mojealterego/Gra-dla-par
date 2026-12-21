@@ -52,7 +52,7 @@
 - [ ] Testy dostępności, TalkBack, kontrastu i rozmiarów ekranu.
 
 ## Etap 3 — Wydanie Android
-- [ ] Pełna kompilacja debug/release.
+- [ ] Pełna kompilacja debug/release (Gradle Wrapper 8.9 dodany; oczekuje na Android SDK).
 - [ ] Weryfikacja APK na emulatorze i fizycznym urządzeniu.
 - [ ] Podpisywanie release (sekrety poza repozytorium).
 - [ ] Rozmiar APK i ewentualny podział paczek dystrybucyjnych do 100 MB.
