@@ -32,10 +32,14 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlin.math.ceil
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import pl.mojealterego.gradlapar.domain.*
 private val Plum=Color(0xFF120816);private val Panel=Color(0xFF2A1433);private val Rose=Color(0xFFE89BA8);private val Gold=Color(0xFFF5C2C7)
 @Composable fun GameScreen(viewModel:GameViewModel){
  val state by viewModel.state.collectAsStateWithLifecycle()
+ val history by viewModel.history.collectAsStateWithLifecycle()
  val haptic = LocalHapticFeedback.current
  val toneGenerator = remember { runCatching { ToneGenerator(AudioManager.STREAM_MUSIC, 55) }.getOrNull() }
  var previousStatus by remember { mutableStateOf(state.status) }
@@ -51,12 +55,30 @@ private val Plum=Color(0xFF120816);private val Panel=Color(0xFF2A1433);private v
  }
  var firstName by remember{mutableStateOf(state.players[0].name)};var secondName by remember{mutableStateOf(state.players[1].name)}
  var cardTitle by remember{mutableStateOf("")};var cardText by remember{mutableStateOf("")};var cardCategory by remember{mutableStateOf(CardCategory.QUESTION)}
- var showCardEditor by remember{mutableStateOf(false)};var showCoupons by remember{mutableStateOf(false)}
+ var showCardEditor by remember{mutableStateOf(false)};var showCoupons by remember{mutableStateOf(false)};var showHistory by remember{mutableStateOf(false)}
  Surface(Modifier.fillMaxSize(),color=Plum){LazyColumn(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Plum,Color(0xFF24102E),Plum))),contentPadding=PaddingValues(18.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
  item{Column(horizontalAlignment=Alignment.CenterHorizontally,modifier=Modifier.fillMaxWidth()){Text("✨ WIECZORNY ZESTAW GIER DLA PAR ✨",color=Rose,fontSize=11.sp,fontWeight=FontWeight.Bold);Text("Podróż we Dwoje",color=Color.White,fontSize=31.sp,fontWeight=FontWeight.Bold);Text("Wasz wspólny wieczór zaczyna się tutaj",color=Gold,fontSize=13.sp)}}
  item{PanelCard{Text("Wybierz grę",color=Gold,fontWeight=FontWeight.Bold);GameType.values().forEach{g->ChoiceRow(g.icon+"  "+g.title,state.selectedGame==g){viewModel.chooseGame(g)}}}}
  item{PanelCard{Text("Gracze",color=Gold,fontWeight=FontWeight.Bold);OutlinedTextField(firstName,{firstName=it.take(16)},label={Text("Gracz 1")},modifier=Modifier.fillMaxWidth(),singleLine=true);OutlinedTextField(secondName,{secondName=it.take(16)},label={Text("Gracz 2")},modifier=Modifier.fillMaxWidth(),singleLine=true);Button(onClick={viewModel.saveNames(firstName,secondName)},modifier=Modifier.fillMaxWidth()){Text("Zapisz imiona")}}}
  item{PanelCard{Text("Klimat kart",color=Gold,fontWeight=FontWeight.Bold);Mood.values().toList().chunked(2).forEach{row->Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){row.forEach{m->FilterChip(selected=state.mood==m,onClick={viewModel.chooseMood(m)},label={Text(m.title,fontSize=11.sp)})}}}}}
+ item{PanelCard{
+  Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween,modifier=Modifier.fillMaxWidth()){
+   Text("Historia rozgrywek",color=Gold,fontWeight=FontWeight.Bold)
+   OutlinedButton(onClick={showHistory=!showHistory}){Text(if(showHistory)"Ukryj" else "Pokaż")}
+  }
+  if(showHistory){
+   if(history.isEmpty())Text("Nie ma jeszcze zakończonych sesji.",color=Rose,fontSize=12.sp)
+   history.take(20).forEach{entry->
+    Divider(color=Color(0xFF60445F))
+    val winnerName=if(entry.winnerPlayer==0)entry.playerOneName else entry.playerTwoName
+    Text(SimpleDateFormat("dd.MM.yyyy HH:mm",Locale.getDefault()).format(Date(entry.completedAtEpochMillis)),color=Rose,fontSize=10.sp)
+    Text(entry.selectedGame.icon+" "+entry.selectedGame.title,color=Gold,fontWeight=FontWeight.Bold,fontSize=13.sp)
+    Text("Zwycięzca: "+winnerName+" • "+entry.playerOneHearts+" : "+entry.playerTwoHearts+" ❤️",color=Color.White,fontSize=12.sp)
+    entry.finalPrize?.let{Text("Nagroda: "+it,color=Rose,fontSize=11.sp)}
+   }
+   if(history.size>20)Text("Wyświetlono 20 z "+history.size+" zapisanych sesji.",color=Rose,fontSize=10.sp)
+  }
+ }}
  item{PanelCard{
   Text("Rozgrywka",color=Gold,fontWeight=FontWeight.Bold);Text(state.status,color=Color.White,fontSize=14.sp);Text("Aktywny gracz: "+state.players[state.currentPlayer].name,color=Rose,fontWeight=FontWeight.Bold);Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween,modifier=Modifier.fillMaxWidth()){Text("Dźwięk i wibracje",color=Gold,fontSize=12.sp);Switch(checked=state.soundEnabled,onCheckedChange=viewModel::setSoundEnabled)}
   if(state.selectedGame==GameType.JOURNEY)Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){state.players.forEachIndexed{i,p->Column(Modifier.weight(1f)){Text(p.avatar+" "+p.name,color=Color.White);LinearProgressIndicator(progress={state.journeyPositions[i]/29f},modifier=Modifier.fillMaxWidth());Text((state.journeyPositions[i]+1).toString()+" / 30 pól",color=Gold,fontSize=12.sp)}}}
