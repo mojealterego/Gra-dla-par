@@ -17,7 +17,21 @@ Natywna aplikacja Android w Kotlinie i Jetpack Compose, rozwijana na bazie proje
 Stan gry (schemat v6) jest automatycznie zapisywany po każdej zmianie; zapis obejmuje także zwycięzcę i wybraną nagrodę finałową. Po ponownym uruchomieniu aplikacja odtwarza graczy, wybrany tryb, pozycje, pionki, postęp koła, fazę protokołu, karty wraz z efektami, kupony i status rundy. Zapis ma jawny numer schematu; nieznany albo uszkodzony zapis jest odrzucany z bezpiecznym powrotem do nowej sesji.
 
 ## Uruchomienie
-Otwórz projekt w Android Studio z JDK 17, zsynchronizuj Gradle i uruchom konfigurację app na emulatorze lub urządzeniu z Androidem 8.0+.
+Wymagania: JDK 17+, Android SDK Platform 35 oraz skonfigurowany emulator lub urządzenie z Androidem 8.0+.
+
+Linux/macOS:
+```bash
+./gradlew :app:testDebugUnitTest
+./gradlew :app:assembleDebug
+```
+
+Windows:
+```bat
+gradlew.bat :app:testDebugUnitTest
+gradlew.bat :app:assembleDebug
+```
+
+Gotowy debug APK, po udanym buildzie, znajdzie się w `app/build/outputs/apk/debug/app-debug.apk`. Projekt zawiera Gradle Wrapper 8.9 z przypiętym SHA-256 dystrybucji. Otwierając repo w Android Studio, użyj JDK 17 i konfiguracji Gradle Wrapper.
 
 ## Stan
 Fundament Android i lokalny zapis postępu zostały dodane na gałęzi main. Projekt nadal nie jest wydaniem produkcyjnym ani potwierdzonym APK. Pełny zakres brakujący opisano w docs/ROADMAP.md oraz docs/PORTING_AUDIT.md.
