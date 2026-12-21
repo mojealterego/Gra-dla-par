@@ -4,14 +4,43 @@
 Plik „Podróż we Dwoje – Zestaw Gier dla Par” opisuje pięć trybów: Podróż we Dwoje (plansza 30 pól), Chińczyk dla Par, Klasyczny Chińczyk, Koło Namiętności i Architektura Intymności (cztery fazy). Zawiera też wybór nastroju, profile graczy, własne karty, kupony, dźwięki, minutniki i ekran finału.
 
 ## Wykryte braki w HTML
-W skrypcie używane są identyfikatory BOARD_LAYOUT, TILE_STYLES i CARDS_DB, ale w przekazanym pliku nie ma ich definicji. Oryginalny JavaScript odwołuje się więc do niezdefiniowanych struktur. Nie można uznać źródłowej wersji za kompletną ani bezpośrednio przenieść brakujących talii i planszy. Android otrzymuje własne, jawne dane kart i reguły.
+W skrypcie używane są identyfikatory `BOARD_LAYOUT`, `TILE_STYLES` i `CARDS_DB`, ale w przekazanym pliku nie ma ich definicji. Oryginalny JavaScript odwołuje się więc do niezdefiniowanych struktur. Nie można uznać źródłowej wersji za kompletną ani bezpośrednio przenieść brakującego układu planszy Journey, stylów pól i pełnej talii. Android zawiera jawny, własny katalog kart i deterministycznie opisane reguły zastępcze; nie są one przedstawiane jako wierna kopia brakujących danych źródłowych.
 
 ## Decyzja techniczna
 - Kotlin + Jetpack Compose; interfejs i logika natywne, bez WebView, CDN i zewnętrznych fontów.
 - Warstwy: domain (modele i reguły), data (lokalny zapis), ui (Compose + ViewModel).
 - Brak konta, backendu, analityki i uprawnień sieciowych.
-- Własne karty i nazwy graczy zapisywane lokalnie.
-- Zadania protokołu są dobrowolne, bez deklarowania efektów medycznych; każde można pominąć lub przerwać.
+- Własne karty, nazwy graczy i pełny stan sesji zapisywane lokalnie.
+- Zadania protokołu są dobrowolne; użytkownicy mogą zatrzymać lub pominąć zadanie. Treści nie obiecują efektów medycznych.
+- Zapis stanu ma jawny schemat v5 i czyta wersje v1–v5; uszkodzony lub nieznany zapis powoduje bezpieczny fallback.
+- Plansza Ludo została odwzorowana jako siatka 11×11 z trasą 40 pól, domkami i bazami; reguły gry znajdują się w domenowym GameEngine.
+- Protokół zawiera fazy 1–3, ręczny Bypass z trzema krokami i pętlę re-inicjacji fazy 2.
+- Ekran finału prezentuje zwycięzcę, punktację i cztery nagrody główne; wybór nagrody jest walidowany i zapisywany.
 
-## Ograniczenia pierwszego przyrostu
-Pierwszy przyrost implementuje strukturę aplikacji i podstawowy silnik. Wymaga dalszego dopracowania pełnej planszy Ludo, animacji pionków i kostki, efektów audio, minutników, ekranu zwycięstwa, kompletnej talii oraz testów instrumentacyjnych na urządzeniu.
+## Aktualny status portowania
+### Zaimplementowane
+- Pięć trybów dostępnych z poziomu menu.
+- Podstawowa plansza Journey 30 pól w układzie serpentynowym 5×6; ruch po niej jest obsługiwany przez silnik domenowy.
+- Plansza Ludo 11×11, 40 pól toru, cztery pozycje domku i cztery pola bazy na gracza.
+- Wyjście z bazy, do trzech prób uzyskania 6, blokada współdzielenia pola przez własne pionki, zbicia, ruch do domku, dodatkowy rzut po 6 oraz punkty serc.
+- Koło Namiętności z ośmioma wariantami, nagrodami ×1/×2 i rozliczeniem termometru po wykonaniu zadania.
+- Architektura Intymności: przełączanie ról, cisza radiowa, timer karty, Bypass i rotacyjne karty re-inicjacji.
+- Karty, kupony, własne wpisy i ekrany podsumowania rozgrywki.
+- Zapis offline-first całego stanu sesji w SharedPreferences, migracje schematu v1–v5 i testy odtwarzania danych Unicode.
+- Ekran finału z wyborem jednej z czterech nagród głównych.
+
+### Otwarte ograniczenia
+- Brak definicji `BOARD_LAYOUT`, `TILE_STYLES` i `CARDS_DB` w dostarczonym HTML oznacza, że nie można potwierdzić zgodności planszy Journey, stylów pól ani pełnej liczby i treści kart z nieobecną bazą źródłową.
+- Plansza Journey jest obecnie uproszczona, bez animacji przesuwania pionków.
+- Plansza Ludo jest wizualizowana bez animacji ruchu i animowanej kostki.
+- Timery kart mają kontrolę start/pauza/reset w interfejsie, ale nie mają jeszcze powiadomień dźwiękowych.
+- Efekty dźwiękowe i wibracje nie są jeszcze podłączone.
+- Brakuje historii wcześniejszych rozgrywek.
+- Pełny build Androida, testy Compose/instrumentacyjne i test na urządzeniu wymagają Gradle oraz Android SDK; nie są potwierdzone w tym środowisku.
+
+## Weryfikacja dostępna lokalnie
+- Czyste moduły domenowe Kotlin/JVM były kompilowane przez `kotlinc`.
+- Testy domenowe uruchamiano przez lekki runner kompatybilny z używanymi asercjami JUnit; nie jest to uruchomienie Gradle/JUnit z projektu.
+- Odrębne scenariusze symulacyjne domeny sprawdzają przejścia stanów i reguły.
+- Wyniki ostatniego lokalnego uruchomienia: 27/27 metod testowych oraz 21/21 scenariuszy symulacyjnych.
+- Kompilacja Android/Compose, generowanie APK, testy na emulatorze i urządzeniu pozostają niezweryfikowane.
