@@ -1,7 +1,11 @@
 package pl.mojealterego.gradlapar.ui
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -12,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import pl.mojealterego.gradlapar.domain.*
 private val Plum=Color(0xFF120816);private val Panel=Color(0xFF2A1433);private val Rose=Color(0xFFE89BA8);private val Gold=Color(0xFFF5C2C7)
@@ -59,14 +64,62 @@ private val Plum=Color(0xFF120816);private val Panel=Color(0xFF2A1433);private v
 
 
 @Composable private fun JourneyBoard(state:GameState){
- Column(verticalArrangement=Arrangement.spacedBy(3.dp)){
-  for(row in 0 until 6){Row(horizontalArrangement=Arrangement.spacedBy(3.dp)){
-   for(col in 0 until 5){val index=row*5+(if(row%2==0)col else 4-col);val tokens=state.players.mapIndexedNotNull{player,p->if(state.journeyPositions[player]==index)p.avatar else null}.joinToString("")
-    Surface(modifier=Modifier.weight(1f).height(42.dp),shape=RoundedCornerShape(8.dp),color=if(state.journeyPositions.contains(index))Color(0xFF74334F)else Color(0xFF1B1021)){
-     Box(contentAlignment=Alignment.Center){Column(horizontalAlignment=Alignment.CenterHorizontally){Text((index+1).toString(),fontSize=9.sp,color=Gold);if(tokens.isNotEmpty())Text(tokens,fontSize=12.sp)}}
+ BoxWithConstraints(Modifier.fillMaxWidth()){
+  val horizontalGap=3.dp
+  val verticalGap=3.dp
+  val cellWidth=(maxWidth-horizontalGap*4)/5
+  fun playerX(position:Int):androidx.compose.ui.unit.Dp {
+   val row=position/5
+   val logicalColumn=position%5
+   val column=if(row%2==0)logicalColumn else 4-logicalColumn
+   return (cellWidth+horizontalGap)*column+cellWidth/2
+  }
+  fun playerY(position:Int):androidx.compose.ui.unit.Dp {
+   val row=position/5
+   return (42.dp+verticalGap)*row+21.dp
+  }
+  val sameTile=state.journeyPositions[0]==state.journeyPositions[1]
+  val player0X by animateDpAsState(playerX(state.journeyPositions[0])-13.dp+(if(sameTile)-8.dp else 0.dp),animationSpec=tween(320),label="journey-player-0-x")
+  val player0Y by animateDpAsState(playerY(state.journeyPositions[0])-13.dp-(if(sameTile)3.dp else 0.dp),animationSpec=tween(320),label="journey-player-0-y")
+  val player1X by animateDpAsState(playerX(state.journeyPositions[1])-13.dp+(if(sameTile)8.dp else 0.dp),animationSpec=tween(320),label="journey-player-1-x")
+  val player1Y by animateDpAsState(playerY(state.journeyPositions[1])-13.dp+(if(sameTile)3.dp else 0.dp),animationSpec=tween(320),label="journey-player-1-y")
+  Column(verticalArrangement=Arrangement.spacedBy(verticalGap)){
+   for(row in 0 until 6){
+    Row(horizontalArrangement=Arrangement.spacedBy(horizontalGap)){
+     for(col in 0 until 5){
+      val index=row*5+(if(row%2==0)col else 4-col)
+      val occupied=state.journeyPositions.contains(index)
+      val tileColor=when{
+       index==0->Color(0xFF385C4A)
+       index==29->Color(0xFF765A2D)
+       occupied->Color(0xFF74334F)
+       else->Color(0xFF1B1021)
+      }
+      Surface(modifier=Modifier.weight(1f).height(42.dp),shape=RoundedCornerShape(8.dp),color=tileColor){
+       Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
+        Text((index+1).toString(),fontSize=9.sp,color=Gold,fontWeight=FontWeight.Bold)
+        if(index==0)Text("START",fontSize=7.sp,color=Color.White)
+        else if(index==29)Text("META",fontSize=7.sp,color=Color.White)
+       }
+      }
+     }
     }
    }
-  }}
+  }
+  state.players.forEachIndexed{player,details->
+   val x=if(player==0)player0X else player1X
+   val y=if(player==0)player0Y else player1Y
+   val active=state.currentPlayer==player
+   Surface(
+    modifier=Modifier.offset(x=x,y=y).size(26.dp).zIndex(if(active)4f else 3f)
+     .border(if(active)2.dp else 1.dp,if(active)Gold else Color(0xFF2A1433),CircleShape),
+    shape=CircleShape,
+    color=if(player==0)Color(0xFFE7839D)else Color(0xFF9A8BE8),
+    shadowElevation=if(active)8.dp else 2.dp
+   ){
+    Box(contentAlignment=Alignment.Center){Text(details.avatar,fontSize=13.sp)}
+   }
+  }
  }
 }
 @Composable private fun LudoBoard(state:GameState,onMovePawn:(Int)->Unit){
