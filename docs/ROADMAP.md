@@ -18,7 +18,10 @@
 - [x] Sześć efektów kart-niespodzianek Journey: ruch naprzód, dodatkowy rzut, bonus serc, dołączenie partnera, ruch wstecz z bonusem i zamiana pozycji.
 - [x] Koło z termometrem postępu.
 - [x] Czterofazowy protokół: fazy 1–3, ręczny Bypass, trzy kroki Bypassu i re-inicjacja fazy 2 w kolejnej pętli.
-- [x] Role Architekt/Odbiorca, przełącznik Ciszy Radiowej, timery kart, nagrody sercami i ręczne ponowienie cyklu.
+- [x] Role Architekt/Odbiorca, przełącznik Ciszy Radiowej, pomijanie bez punktów i jawne zakończenie sesji z podsumowaniem.
+- [x] Zgodne czasy protokołu: fazy 1–3, Bypass 25+75+80 s (łącznie 180 s) oraz karty re-inicjacji 180+180+150 s.
+- [x] Automatyczne uruchomienie i przechodzenie przez trzy kroki Bypassu po upływie timerów.
+- [x] Wizualny metronom 6/6 i prowadnica ruchu w fazie 2; bez medycznych deklaracji.
 - [x] Kupony, własne karty, nazwy graczy.
 - [x] Animowane znaczniki graczy na planszy Journey; płynne przejście między polami, rozdzielenie pionków na jednym polu, wyróżnione START/META.
 - [ ] Pełny układ Journey i style pól — źródłowe BOARD_LAYOUT i TILE_STYLES nie występują w dostarczonym HTML.
@@ -48,7 +51,7 @@
 - [ ] Migracje kolejnych wersji lokalnego schematu (obecnie schemat v7).
 - [x] Ochrona rzutów Journey/Ludo i kroków protokołu przed szybkimi duplikatami: ActionDebouncer 300 ms, synchronizacja i test równoległych akcji.
 - [ ] Ochrona idempotentna pozostałych szybkich akcji UI i testy ViewModel.
-- [x] Lokalna kompilacja czystej domeny Kotlin/JVM i 42 testy jednostkowe logiki domenowej (stan 21.12.2026; bez Android SDK).
+- [x] Lokalna kompilacja czystej domeny Kotlin/JVM i 45 testów jednostkowych logiki domenowej (stan 21.12.2026; bez Android SDK).
 - [ ] Dalsze testy brzegowe i testy właściwości silnika.
 - [ ] Testy UI i testy instrumentacyjne na emulatorze.
 - [ ] Testy dostępności, TalkBack, kontrastu i rozmiarów ekranu.
