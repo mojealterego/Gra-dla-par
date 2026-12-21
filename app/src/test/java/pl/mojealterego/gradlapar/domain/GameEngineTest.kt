@@ -77,6 +77,32 @@ class GameEngineTest {
         assertEquals(state, GameEngine.moveLudoPawn(state, 9))
     }
 
+    @Test fun wheelStoresSelectedSliceAndIncrementsCounterForRepeatedSlice() {
+        var state = GameEngine.start(GameState(), GameType.WHEEL)
+        state = GameEngine.spinWheel(state, Random(45), selectedSlice = 6)
+        assertEquals(6, state.lastWheelSlice)
+        assertEquals(1, state.wheelSpinCount)
+        assertEquals(0, state.wheelRounds)
+        state = GameEngine.completeActiveCard(state, true)
+        state = GameEngine.spinWheel(state, Random(46), selectedSlice = 6)
+        assertEquals(6, state.lastWheelSlice)
+        assertEquals(2, state.wheelSpinCount)
+        assertEquals(1, state.wheelRounds)
+    }
+
+    @Test fun wheelAnimationStateRoundTripsAndResetsForNewGame() {
+        val state = GameEngine.start(GameState(), GameType.WHEEL).copy(
+            lastWheelSlice = 7,
+            wheelSpinCount = 15
+        )
+        val restored = GameStateCodec.decode(GameStateCodec.encode(state))
+        assertEquals(7, restored?.lastWheelSlice)
+        assertEquals(15, restored?.wheelSpinCount)
+        val restarted = GameEngine.start(restored!!, GameType.WHEEL)
+        assertEquals(-1, restarted.lastWheelSlice)
+        assertEquals(0, restarted.wheelSpinCount)
+    }
+
     @Test fun wheelHeatIsAppliedOnlyAfterCompletingTheCard() {
         val state = GameEngine.start(GameState(), GameType.WHEEL).copy(wheelHeat = 90)
         val spinning = GameEngine.spinWheel(state, Random(1), selectedSlice = 6)
@@ -274,6 +300,8 @@ class GameEngineTest {
             movablePawns = listOf(0, 2),
             wheelHeat = 60,
             wheelRounds = 3,
+            lastWheelSlice = 6,
+            wheelSpinCount = 8,
             protocolPhase = 2,
             protocolCardIndex = 1,
             protocolCycle = 4,
@@ -582,10 +610,10 @@ class GameEngineTest {
         assertNull(moved.activeCard)
     }
 
-    @Test fun savedGameMigratesV1ToV7WithSafeDefaults() {
+    @Test fun savedGameMigratesV1ToV8WithSafeDefaults() {
         val current = GameStateCodec.encode(GameState())
         val legacy = current
-            .replace("schema_version=7", "schema_version=1")
+            .replace("schema_version=8", "schema_version=1")
             .lineSequence()
             .filterNot { line ->
                 line.startsWith("base_attempts=") ||
@@ -599,6 +627,8 @@ class GameEngineTest {
                     line.startsWith("final_prize=") ||
                     line.startsWith("last_dice_roll=") ||
                     line.startsWith("dice_roll_count=") ||
+                    line.startsWith("last_wheel_slice=") ||
+                    line.startsWith("wheel_spin_count=") ||
                     line.startsWith("active_card.effect=") ||
                     line.startsWith("active_card.effect_value=")
             }
@@ -617,6 +647,8 @@ class GameEngineTest {
         assertNull(restored?.finalPrize)
         assertEquals(1, restored?.lastDiceRoll)
         assertEquals(0, restored?.diceRollCount)
+        assertEquals(-1, restored?.lastWheelSlice)
+        assertEquals(0, restored?.wheelSpinCount)
     }
 
     @Test fun drawingAgainFromOneCategoryDoesNotForgetOtherCategories() {
