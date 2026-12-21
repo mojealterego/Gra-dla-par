@@ -16,7 +16,7 @@
 - [x] Podstawowe reguły wyjścia pionka w Chińczyku, ruch i zbicie w wersji dla par.
 - [x] Losowanie kart według kategorii i nastroju.
 - [x] Sześć efektów kart-niespodzianek Journey: ruch naprzód, dodatkowy rzut, bonus serc, dołączenie partnera, ruch wstecz z bonusem i zamiana pozycji.
-- [x] Koło z termometrem postępu.
+- [x] Koło z termometrem postępu, animowanym obrotem 8 pól i zatrzymaniem na rzeczywiście wylosowanym sektorze.
 - [x] Czterofazowy protokół: fazy 1–3, ręczny Bypass, trzy kroki Bypassu i re-inicjacja fazy 2 w kolejnej pętli.
 - [x] Role Architekt/Odbiorca, przełącznik Ciszy Radiowej, pomijanie bez punktów i jawne zakończenie sesji z podsumowaniem.
 - [x] Zgodne czasy protokołu: fazy 1–3, Bypass 25+75+80 s (łącznie 180 s) oraz karty re-inicjacji 180+180+150 s.
@@ -47,11 +47,11 @@
 - [x] Twardy limit 1000 własnych kart oraz odświeżanie tylko użytej kategorii talii.
 - [x] Odtwarzanie rozgrywki po ponownym uruchomieniu aplikacji.
 - [x] Bezpieczny fallback dla uszkodzonego zapisu i nieznanej wersji schematu.
-- [x] Migracja zapisu v1/v2/v3/v4/v5/v6 do v7 z domyślnym stanem kostki; zapisywany jest ostatni wynik i licznik rzutów.
-- [ ] Migracje kolejnych wersji lokalnego schematu (obecnie schemat v7).
+- [x] Migracja zapisu v1–v7 do v8 z domyślnym stanem koła; zapisywany jest ostatni sektor i licznik obrotów.
+- [ ] Migracje kolejnych wersji lokalnego schematu (obecnie schemat v8).
 - [x] Ochrona rzutów Journey/Ludo i kroków protokołu przed szybkimi duplikatami: ActionDebouncer 300 ms, synchronizacja i test równoległych akcji.
 - [ ] Ochrona idempotentna pozostałych szybkich akcji UI i testy ViewModel.
-- [x] Lokalna kompilacja czystej domeny Kotlin/JVM i 45 testów jednostkowych logiki domenowej (stan 21.12.2026; bez Android SDK).
+- [x] Lokalna kompilacja czystej domeny Kotlin/JVM i 47 testów jednostkowych logiki domenowej (stan 21.12.2026; bez Android SDK).
 - [ ] Dalsze testy brzegowe i testy właściwości silnika.
 - [ ] Testy UI i testy instrumentacyjne na emulatorze.
 - [ ] Testy dostępności, TalkBack, kontrastu i rozmiarów ekranu.
