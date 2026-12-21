@@ -11,7 +11,7 @@ import java.util.Properties
  * Format Properties + Base64 jest niezależny od Android Context i można go testować na JVM.
  */
 object GameStateCodec {
-    private const val VERSION = "5"
+    private const val VERSION = "6"
     private const val MAX_ITEMS = 1000
     private val encoder = Base64.getUrlEncoder().withoutPadding()
     private val decoder = Base64.getUrlDecoder()
@@ -95,7 +95,7 @@ object GameStateCodec {
         val properties = Properties()
         properties.load(ByteArrayInputStream(encoded.toByteArray(StandardCharsets.UTF_8)))
         val schemaVersion = properties.getProperty("schema_version") ?: error("Brak wersji zapisu")
-        require(schemaVersion == "1" || schemaVersion == "2" || schemaVersion == "3" || schemaVersion == "4" || schemaVersion == VERSION)
+        require(schemaVersion == "1" || schemaVersion == "2" || schemaVersion == "3" || schemaVersion == "4" || schemaVersion == "5" || schemaVersion == VERSION)
 
         val game = enumValue<GameType>(requiredText(properties, "selected_game"))
         val mood = enumValue<Mood>(requiredText(properties, "mood"))
@@ -176,6 +176,8 @@ object GameStateCodec {
         properties.setProperty(prefix + ".mood", card.mood.name)
         properties.setProperty(prefix + ".seconds", card.seconds.coerceIn(0, 86400).toString())
         properties.setProperty(prefix + ".custom", card.isCustom.toString())
+        properties.setProperty(prefix + ".effect", card.effect.name)
+        properties.setProperty(prefix + ".effect_value", card.effectValue.coerceIn(0, 29).toString())
     }
 
     private fun readCard(properties: Properties, prefix: String): GameCard = GameCard(
@@ -185,7 +187,9 @@ object GameStateCodec {
         category = enumValue(requiredText(properties, prefix + ".category")),
         mood = enumValue(requiredText(properties, prefix + ".mood")),
         seconds = readInt(properties, prefix + ".seconds", 0, 86400),
-        isCustom = properties.getProperty(prefix + ".custom")?.toBooleanStrictOrNull() ?: false
+        isCustom = properties.getProperty(prefix + ".custom")?.toBooleanStrictOrNull() ?: false,
+        effect = properties.getProperty(prefix + ".effect")?.let { enumValue<CardEffect>(it) } ?: CardEffect.NONE,
+        effectValue = readOptionalInt(properties, prefix + ".effect_value", 0, 29, 0)
     )
 
     private fun putText(properties: Properties, key: String, value: String) {
