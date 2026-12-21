@@ -20,7 +20,8 @@
 - [x] Czterofazowy protokół: fazy 1–3, ręczny Bypass, trzy kroki Bypassu i re-inicjacja fazy 2 w kolejnej pętli.
 - [x] Role Architekt/Odbiorca, przełącznik Ciszy Radiowej, timery kart, nagrody sercami i ręczne ponowienie cyklu.
 - [x] Kupony, własne karty, nazwy graczy.
-- [ ] Pełna plansza Journey z animacją ruchu.
+- [x] Animowane znaczniki graczy na planszy Journey; płynne przejście między polami, rozdzielenie pionków na jednym polu, wyróżnione START/META.
+- [ ] Pełny układ Journey i style pól — źródłowe BOARD_LAYOUT i TILE_STYLES nie występują w dostarczonym HTML.
 - [x] Plansza Ludo 11×11 z trasą 40 pól, domkami i bazami zgodnymi ze współrzędnymi źródłowymi.
 - [x] Reguły Ludo ze źródła: trzy próby wyjścia z bazy, blokowanie własnych pionków, dodatkowy rzut po 6, zbicia oraz punkty serc.
 - [x] Zwycięstwo po wprowadzeniu wszystkich pionków na pola domku (postęp 40–43), zgodnie z oryginalnym HTML.
@@ -43,8 +44,9 @@
 - [x] Bezpieczny fallback dla uszkodzonego zapisu i nieznanej wersji schematu.
 - [x] Migracja zapisu v1/v2/v3/v4/v5 do v6 z domyślnym stanem efektów kart; zapis metadanych efektów aktywnej i własnej karty.
 - [ ] Migracje kolejnych wersji lokalnego schematu (obecnie schemat v6).
-- [ ] Idempotentne akcje i ochrona przed wielokrotnym kliknięciem.
-- [x] Lokalna kompilacja czystej domeny Kotlin/JVM i 34 testy jednostkowe logiki domenowej (stan 21.12.2026; bez Android SDK).
+- [x] Ochrona rzutów Journey/Ludo przed ponownym wywołaniem, gdy karta lub ruch są już otwarte; debounce 300 ms dla przejścia karty protokołu.
+- [ ] Ochrona idempotentna pozostałych szybkich akcji UI i testy ViewModel.
+- [x] Lokalna kompilacja czystej domeny Kotlin/JVM i 36 testów jednostkowych logiki domenowej (stan 21.12.2026; bez Android SDK).
 - [ ] Dalsze testy brzegowe i testy właściwości silnika.
 - [ ] Testy UI i testy instrumentacyjne na emulatorze.
 - [ ] Testy dostępności, TalkBack, kontrastu i rozmiarów ekranu.
