@@ -11,7 +11,7 @@ import java.util.Properties
  * Format Properties + Base64 jest niezależny od Android Context i można go testować na JVM.
  */
 object GameStateCodec {
-    private const val VERSION = "6"
+    private const val VERSION = "7"
     private const val MAX_ITEMS = 1000
     private val encoder = Base64.getUrlEncoder().withoutPadding()
     private val decoder = Base64.getUrlDecoder()
@@ -23,6 +23,8 @@ object GameStateCodec {
         properties.setProperty("mood", state.mood.name)
         properties.setProperty("current_player", state.currentPlayer.coerceIn(0, 1).toString())
         properties.setProperty("pawn_count", state.pawnCount.coerceIn(2, 4).toString())
+        properties.setProperty("last_dice_roll", state.lastDiceRoll.coerceIn(1, 6).toString())
+        properties.setProperty("dice_roll_count", state.diceRollCount.coerceIn(0, 1_000_000_000).toString())
         properties.setProperty("wheel_heat", state.wheelHeat.coerceIn(0, 100).toString())
         properties.setProperty("wheel_rounds", state.wheelRounds.coerceAtLeast(0).toString())
         properties.setProperty("protocol_phase", state.protocolPhase.coerceIn(1, 4).toString())
@@ -95,7 +97,7 @@ object GameStateCodec {
         val properties = Properties()
         properties.load(ByteArrayInputStream(encoded.toByteArray(StandardCharsets.UTF_8)))
         val schemaVersion = properties.getProperty("schema_version") ?: error("Brak wersji zapisu")
-        require(schemaVersion == "1" || schemaVersion == "2" || schemaVersion == "3" || schemaVersion == "4" || schemaVersion == "5" || schemaVersion == VERSION)
+        require(schemaVersion == "1" || schemaVersion == "2" || schemaVersion == "3" || schemaVersion == "4" || schemaVersion == "5" || schemaVersion == "6" || schemaVersion == VERSION)
 
         val game = enumValue<GameType>(requiredText(properties, "selected_game"))
         val mood = enumValue<Mood>(requiredText(properties, "mood"))
@@ -138,6 +140,8 @@ object GameStateCodec {
             players = players,
             currentPlayer = currentPlayer,
             journeyPositions = journeyPositions,
+            lastDiceRoll = readOptionalInt(properties, "last_dice_roll", 1, 6, 1),
+            diceRollCount = readOptionalInt(properties, "dice_roll_count", 0, 1_000_000_000, 0),
             ludoPawns = ludoPawns,
             pawnCount = pawnCount,
             pendingLudoRoll = pendingRoll,
