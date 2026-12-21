@@ -26,7 +26,8 @@
 - [x] Reguły Ludo ze źródła: trzy próby wyjścia z bazy, blokowanie własnych pionków, dodatkowy rzut po 6, zbicia oraz punkty serc.
 - [x] Zwycięstwo po wprowadzeniu wszystkich pionków na pola domku (postęp 40–43), zgodnie z oryginalnym HTML.
 - [x] Wybór 2 lub 4 pionków na gracza.
-- [ ] Animacja ruchu pionków i pozostałe efekty planszy.
+- [x] Animowane pionki Ludo: przejście między bazą, torem i domkiem; animacja powrotu do bazy po zbiciu.
+- [ ] Animowana kostka oraz pozostałe efekty planszy.
 - [ ] Pełna talia kart i zgodność tekstów z zatwierdzonym źródłem.
 - [x] Ekran finału z nazwą zwycięzcy, punktacją i wyborem czterech nagród głównych; nowa gra resetuje wynik.
 - [ ] Historia rozgrywek.
