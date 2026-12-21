@@ -9,7 +9,7 @@ Natywna aplikacja Android w Kotlinie i Jetpack Compose, rozwijana na bazie proje
 - Pięć trybów: Podróż we Dwoje, Chińczyk dla Par, Klasyczny Chińczyk, Koło Namiętności, Architektura Intymności (4 fazy, ręczny Bypass i kolejne pętle re-inicjacji).
 - Testy jednostkowe logiki domenowej, reguł trybów, nagród i migracji zapisów.
 - Efekty kart-niespodzianek w trybie Journey, zapisywane i odtwarzane razem z kartą.
-- Animowane znaczniki pionków na planszach Journey i Ludo, animowana kostka oraz blokowanie kolejnego rzutu przy otwartej karcie.
+- Animowane znaczniki pionków na planszach Journey i Ludo, animowana kostka oraz ochrona przed duplikatami akcji.
 - Lokalne sygnały dźwiękowe, wibracje i powiadomienie końca timera, sterowane wspólnym przełącznikiem.
 - Ekran zwycięstwa z punktacją oraz wyborem jednej z czterech nagród źródłowych.
 - Brak backendu, kont i wymaganej sieci.
