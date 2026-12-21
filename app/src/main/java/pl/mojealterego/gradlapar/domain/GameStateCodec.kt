@@ -194,7 +194,8 @@ object GameStateCodec {
         return String(decoder.decode(value), StandardCharsets.UTF_8)
     }
 
-    private fun requiredText(properties: Properties, key: String): String = readText(properties, key)
+    private fun requiredText(properties: Properties, key: String): String =
+        properties.getProperty(key) ?: error("Brak pola: " + key)
 
     private fun readOptionalInt(properties: Properties, key: String, min: Int, max: Int, default: Int): Int {
         val raw = properties.getProperty(key) ?: return default

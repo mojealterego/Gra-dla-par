@@ -33,12 +33,16 @@
 - [x] Walidacja własnych kart i ograniczenie długości pól.
 - [x] Odczyt uszkodzonego zapisu kart z bezpiecznym fallbackiem.
 - [x] Wersjonowany zapis całego GameState w lokalnym SharedPreferences.
+- [x] Reset serc i pozycji graczy przy rozpoczęciu nowej gry, zgodnie z funkcją startową z HTML.
+- [x] Odczyt enumów zapisu jako wartości tekstowych oraz round-trip zapisu z polskimi znakami i emoji.
+- [x] Twardy limit 1000 własnych kart oraz odświeżanie tylko użytej kategorii talii.
 - [x] Odtwarzanie rozgrywki po ponownym uruchomieniu aplikacji.
 - [x] Bezpieczny fallback dla uszkodzonego zapisu i nieznanej wersji schematu.
 - [x] Migracja zapisu v1/v2 do v3 z domyślnymi wartościami nowych pól Ludo i Koła.
 - [ ] Migracje kolejnych wersji lokalnego schematu (obecnie schemat v3).
 - [ ] Idempotentne akcje i ochrona przed wielokrotnym kliknięciem.
-- [ ] Testy brzegowe i testy właściwości silnika.
+- [x] Lokalna kompilacja czystej domeny Kotlin/JVM i 21 scenariuszy symulacyjnych (stan 21.12.2026).
+- [ ] Dalsze testy brzegowe i testy właściwości silnika.
 - [ ] Testy UI i testy instrumentacyjne na emulatorze.
 - [ ] Testy dostępności, TalkBack, kontrastu i rozmiarów ekranu.
 

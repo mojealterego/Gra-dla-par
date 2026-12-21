@@ -6,11 +6,21 @@ import kotlin.random.Random
 
 class GameEngineTest {
     @Test fun startResetsRoundAndCreatesConfiguredPawns() {
-        val state = GameEngine.start(GameState(pawnCount = 4, wheelHeat = 80, coupons = listOf("old")), GameType.LUDO_CLASSIC)
+        val state = GameEngine.start(
+            GameState(
+                players = listOf(Player("A", "A", position = 12, hearts = 8), Player("B", "B", position = 7, hearts = 5)),
+                pawnCount = 4,
+                wheelHeat = 80,
+                coupons = listOf("old")
+            ),
+            GameType.LUDO_CLASSIC
+        )
         assertEquals(GameType.LUDO_CLASSIC, state.selectedGame)
         assertEquals(4, state.ludoPawns[0].size)
         assertEquals(0, state.wheelHeat)
         assertTrue(state.coupons.isEmpty())
+        assertEquals(listOf(0, 0), state.players.map { it.hearts })
+        assertEquals(listOf(0, 0), state.players.map { it.position })
     }
 
     @Test fun initialStateHasSafeLudoPawns() {
@@ -258,6 +268,26 @@ class GameEngineTest {
         assertEquals(1, restored?.activeCardBonusHearts)
         assertEquals(0, restored?.activeWheelHeatBonus)
         assertFalse(restored?.activeCardIsWheel ?: true)
+    }
+
+    @Test fun drawingAgainFromOneCategoryDoesNotForgetOtherCategories() {
+        val usedQuestions = setOf("q1", "q2", "q3", "q4", "q5", "sp1", "sp3")
+        val state = GameEngine.start(GameState(), GameType.JOURNEY).copy(
+            usedCardIds = usedQuestions + "k1"
+        )
+        val drawn = GameEngine.rollJourney(state, 1, Random(5))
+        assertTrue(drawn.usedCardIds.contains("k1"))
+        assertTrue(drawn.activeCard != null)
+    }
+
+    @Test fun customCardCatalogHasHardLimit() {
+        val cards = (0 until 1000).map { index ->
+            GameCard("custom-$index", "Tytuł", "Treść", CardCategory.QUESTION, isCustom = true)
+        }
+        val state = GameState(customCards = cards)
+        val unchanged = GameEngine.addCustomCard(state, "Jeszcze jedna", "Treść", CardCategory.QUESTION)
+        assertEquals(1000, unchanged.customCards.size)
+        assertTrue(unchanged.status.contains("limit"))
     }
 
     @Test fun ludoBoardCoordinatesMatchSourceLayout() {
