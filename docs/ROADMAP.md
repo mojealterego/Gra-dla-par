@@ -51,7 +51,7 @@
 - [ ] Migracje kolejnych wersji lokalnego schematu (obecnie schemat v9).
 - [x] Ochrona rzutów Journey/Ludo i kroków protokołu przed szybkimi duplikatami: ActionDebouncer 300 ms, synchronizacja i test równoległych akcji.
 - [ ] Ochrona idempotentna pozostałych szybkich akcji UI i testy ViewModel.
-- [x] Lokalna kompilacja czystej domeny Kotlin/JVM i 52 testy jednostkowe logiki domenowej (stan 21.12.2026; bez Android SDK).
+- [x] Lokalna kompilacja czystej domeny Kotlin/JVM i 53 testy jednostkowe logiki domenowej (stan 21.12.2026; bez Android SDK).
 - [ ] Dalsze testy brzegowe i testy właściwości silnika.
 - [ ] Testy UI i testy instrumentacyjne na emulatorze.
 - [ ] Testy dostępności, TalkBack, kontrastu i rozmiarów ekranu.
