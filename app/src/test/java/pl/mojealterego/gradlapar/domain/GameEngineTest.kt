@@ -120,15 +120,15 @@ class GameEngineTest {
 
     @Test fun protocolRunsManualBypassAndReinitializesPhaseTwo() {
         var state = GameEngine.start(GameState(), GameType.PROTOCOL)
-        repeat(8) { state = GameEngine.nextProtocolStep(state) }
+        repeat(9) { state = GameEngine.nextProtocolStep(state) }
         assertEquals(3, state.protocolPhase)
-        assertEquals("Pauza i oddech", state.activeCard?.title)
+        assertEquals("Wspólny wybór", state.activeCard?.title)
 
         state = GameEngine.nextProtocolStep(state)
         assertTrue(state.protocolBypassAvailable)
         assertNull(state.activeCard)
-        assertEquals(8, state.players[0].hearts)
-        assertEquals(8, state.players[1].hearts)
+        assertEquals(9, state.players[0].hearts)
+        assertEquals(9, state.players[1].hearts)
 
         state = GameEngine.triggerProtocolBypass(state)
         assertEquals(4, state.protocolPhase)
@@ -146,6 +146,73 @@ class GameEngineTest {
         assertTrue(state.activeCard?.title?.startsWith("Re-inicjacja:") == true)
         assertEquals(11, state.players[0].hearts)
         assertEquals(11, state.players[1].hearts)
+    }
+
+    @Test fun protocolStepDurationsMatchSourceAndBypassIs180Seconds() {
+        var state = GameEngine.start(GameState(), GameType.PROTOCOL)
+        state = GameEngine.nextProtocolStep(state)
+        assertEquals(180, state.activeCard?.seconds)
+        state = GameEngine.nextProtocolStep(state)
+        assertEquals(60, state.activeCard?.seconds)
+        state = GameEngine.nextProtocolStep(state)
+        assertEquals(180, state.activeCard?.seconds)
+
+        state = GameEngine.nextProtocolStep(state)
+        assertEquals(240, state.activeCard?.seconds)
+        state = GameEngine.nextProtocolStep(state)
+        assertEquals(90, state.activeCard?.seconds)
+        state = GameEngine.nextProtocolStep(state)
+        assertEquals(180, state.activeCard?.seconds)
+
+        state = GameEngine.nextProtocolStep(state)
+        assertEquals(180, state.activeCard?.seconds)
+        state = GameEngine.nextProtocolStep(state)
+        assertEquals(180, state.activeCard?.seconds)
+        state = GameEngine.nextProtocolStep(state)
+        assertEquals(180, state.activeCard?.seconds)
+        assertFalse(state.protocolBypassAvailable)
+
+        state = GameEngine.nextProtocolStep(state)
+        assertTrue(state.protocolBypassAvailable)
+        assertNull(state.activeCard)
+        state = GameEngine.triggerProtocolBypass(state)
+        assertEquals(25, state.activeCard?.seconds)
+        state = GameEngine.nextProtocolStep(state)
+        assertEquals(75, state.activeCard?.seconds)
+        state = GameEngine.nextProtocolStep(state)
+        assertEquals(80, state.activeCard?.seconds)
+        state = GameEngine.nextProtocolStep(state)
+        assertEquals(2, state.protocolCycle)
+        assertEquals(180, state.activeCard?.seconds)
+    }
+
+    @Test fun protocolSkipAdvancesWithoutGivingCompletionHearts() {
+        val state = GameEngine.start(GameState(), GameType.PROTOCOL).copy(
+            activeCard = GameCard("protocol-skip", "Pytanie", "Treść", CardCategory.CHALLENGE),
+            protocolPhase = 1,
+            protocolCardIndex = 1
+        )
+        val skipped = GameEngine.skipProtocolStep(state)
+        assertEquals(0, skipped.players[0].hearts)
+        assertEquals(0, skipped.players[1].hearts)
+        assertEquals("Wymiana czułych słów", skipped.activeCard?.title)
+    }
+
+    @Test fun protocolSessionCanFinishAndChoosesHeartWinnerWithStableTieBreak() {
+        val state = GameEngine.start(GameState(), GameType.PROTOCOL).copy(
+            players = listOf(Player("A", "A", hearts = 4), Player("B", "B", hearts = 7)),
+            activeCard = GameCard("last", "Ostatnia karta", "Treść", CardCategory.CHALLENGE)
+        )
+        val finished = GameEngine.finishProtocolSession(state)
+        assertTrue(finished.finished)
+        assertEquals(1, finished.winnerPlayer)
+        assertNull(finished.activeCard)
+
+        val tie = GameEngine.finishProtocolSession(
+            state.copy(players = listOf(Player("A", "A", hearts = 7), Player("B", "B", hearts = 7)))
+        )
+        assertEquals(0, tie.winnerPlayer)
+        assertEquals(state, GameEngine.finishProtocolSession(state.copy(selectedGame = GameType.JOURNEY)))
     }
 
     @Test fun protocolBypassCanStartDuringPhaseThreeBeforeItEnds() {
