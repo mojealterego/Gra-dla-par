@@ -5,6 +5,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import pl.mojealterego.gradlapar.domain.CardCategory
 import pl.mojealterego.gradlapar.domain.GameCard
+import pl.mojealterego.gradlapar.domain.GameState
+import pl.mojealterego.gradlapar.domain.GameStateCodec
 import pl.mojealterego.gradlapar.domain.Mood
 
 interface GameRepository {
@@ -12,6 +14,9 @@ interface GameRepository {
     fun saveCustomCards(cards: List<GameCard>)
     fun loadPlayerNames(): Pair<String, String>
     fun savePlayerNames(first: String, second: String)
+    fun loadSavedGame(): GameState?
+    fun saveGameState(state: GameState)
+    fun clearSavedGame()
 }
 
 class LocalGameRepository(context: Context) : GameRepository {
@@ -25,14 +30,18 @@ class LocalGameRepository(context: Context) : GameRepository {
                 val item = array.optJSONObject(index) ?: return@mapNotNull null
                 val category = runCatching { CardCategory.valueOf(item.optString("category")) }.getOrNull() ?: return@mapNotNull null
                 val mood = runCatching { Mood.valueOf(item.optString("mood")) }.getOrDefault(Mood.MIXED)
-                GameCard(item.optString("id"), item.optString("title"), item.optString("text"), category, mood, item.optInt("seconds"), true)
+                val id = item.optString("id").take(160)
+                val title = item.optString("title").trim().take(45)
+                val text = item.optString("text").trim().take(260)
+                if (id.isBlank() || title.isBlank() || text.isBlank()) return@mapNotNull null
+                GameCard(id, title, text, category, mood, item.optInt("seconds").coerceIn(0, 86400), true)
             }
         }.getOrDefault(emptyList())
     }
 
     override fun saveCustomCards(cards: List<GameCard>) {
         val array = JSONArray()
-        cards.forEach { card ->
+        cards.take(1000).forEach { card ->
             array.put(JSONObject().put("id", card.id).put("title", card.title).put("text", card.text)
                 .put("category", card.category.name).put("mood", card.mood.name).put("seconds", card.seconds))
         }
@@ -40,9 +49,21 @@ class LocalGameRepository(context: Context) : GameRepository {
     }
 
     override fun loadPlayerNames(): Pair<String, String> =
-        preferences.getString("player_one", "Ona").orEmpty() to preferences.getString("player_two", "On").orEmpty()
+        preferences.getString("player_one", "Ona").orEmpty().take(16) to
+            preferences.getString("player_two", "On").orEmpty().take(16)
 
     override fun savePlayerNames(first: String, second: String) {
         preferences.edit().putString("player_one", first.take(16)).putString("player_two", second.take(16)).apply()
+    }
+
+    override fun loadSavedGame(): GameState? =
+        preferences.getString("saved_game", null)?.let(GameStateCodec::decode)
+
+    override fun saveGameState(state: GameState) {
+        preferences.edit().putString("saved_game", GameStateCodec.encode(state)).apply()
+    }
+
+    override fun clearSavedGame() {
+        preferences.edit().remove("saved_game").apply()
     }
 }

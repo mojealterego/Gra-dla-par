@@ -5,12 +5,16 @@ Natywna aplikacja Android w Kotlinie i Jetpack Compose, rozwijana na bazie proje
 ## Założenia
 - Android natywny: Kotlin + Jetpack Compose (bez WebView i zależności od CDN).
 - Warstwy: domain, data, ui.
-- Offline-first: własne karty i nazwy graczy zapisywane lokalnie.
+- Offline-first: nazwy graczy, własne karty i pełny stan rozgrywki zapisywane lokalnie.
 - Pięć trybów: Podróż we Dwoje, Chińczyk dla Par, Klasyczny Chińczyk, Koło Namiętności, Architektura Intymności.
-- Testy jednostkowe logiki domenowej.
+- Testy jednostkowe logiki domenowej i kodera stanu gry.
+- Brak backendu, kont i wymaganej sieci.
+
+## Wznowienie rozgrywki
+Stan gry jest automatycznie zapisywany po każdej zmianie. Po ponownym uruchomieniu aplikacja odtwarza graczy, wybrany tryb, pozycje, pionki, postęp koła, fazę protokołu, karty, kupony i status rundy. Zapis ma jawny numer schematu; nieznany albo uszkodzony zapis jest odrzucany z bezpiecznym powrotem do nowej sesji.
 
 ## Uruchomienie
 Otwórz projekt w Android Studio z JDK 17, zsynchronizuj Gradle i uruchom konfigurację app na emulatorze lub urządzeniu z Androidem 8.0+.
 
 ## Stan
-Pierwszy przyrost został zapisany na gałęzi main: konfiguracja Gradle, natywny interfejs Compose, modele domenowe, podstawowe reguły pięciu trybów, lokalny zapis i testy jednostkowe. Nie jest to jeszcze wydanie produkcyjne ani gotowy APK. Zakres brakujący opisano w docs/PORTING_AUDIT.md.
+Fundament Android i lokalny zapis postępu zostały dodane na gałęzi main. Projekt nadal nie jest wydaniem produkcyjnym ani potwierdzonym APK. Pełny zakres brakujący opisano w docs/ROADMAP.md oraz docs/PORTING_AUDIT.md.

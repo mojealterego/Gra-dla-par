@@ -26,8 +26,10 @@
 ## Etap 2 — Stabilność i offline-first
 - [x] Walidacja własnych kart i ograniczenie długości pól.
 - [x] Odczyt uszkodzonego zapisu kart z bezpiecznym fallbackiem.
-- [ ] Trwały zapis całego stanu rozgrywki i odzyskiwanie po ubiciu procesu.
-- [ ] Migracje wersji lokalnego schematu.
+- [x] Wersjonowany zapis całego GameState w lokalnym SharedPreferences.
+- [x] Odtwarzanie rozgrywki po ponownym uruchomieniu aplikacji.
+- [x] Bezpieczny fallback dla uszkodzonego zapisu i nieznanej wersji schematu.
+- [ ] Migracje kolejnych wersji lokalnego schematu (obecnie schemat v1).
 - [ ] Idempotentne akcje i ochrona przed wielokrotnym kliknięciem.
 - [ ] Testy brzegowe i testy właściwości silnika.
 - [ ] Testy UI i testy instrumentacyjne na emulatorze.
