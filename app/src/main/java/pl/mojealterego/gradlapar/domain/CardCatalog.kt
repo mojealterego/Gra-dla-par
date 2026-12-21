@@ -20,6 +20,12 @@ object CardCatalog {
         card("t3", "Wspólna playlista", "Dodajcie po jednej piosence do waszej playlisty.", CardCategory.TOGETHER),
         card("s1", "Niespodzianka", "Wymyślcie spontaniczną mini-randkę, którą da się zrobić dziś.", CardCategory.SURPRISE, Mood.PLAYFUL),
         card("s2", "Zamiana ról", "Przez minutę naśladujcie nawzajem swoje codzienne powiedzonka.", CardCategory.SURPRISE, Mood.PLAYFUL),
+        card("s3", "Dwa kroki bliżej", "Przesuń swój pionek o dwa pola do przodu.", CardCategory.SURPRISE, effect = CardEffect.MOVE_FORWARD, effectValue = 2),
+        card("s4", "Dodatkowa szansa", "Zachowujesz kolejkę i rzucasz kostką jeszcze raz.", CardCategory.SURPRISE, effect = CardEffect.EXTRA_ROLL),
+        card("s5", "Dwa ciepłe serca", "Zdobądź dwa dodatkowe serca za wspólny dobry moment.", CardCategory.SURPRISE, effect = CardEffect.BONUS_HEARTS, effectValue = 2),
+        card("s6", "Razem na szlaku", "Partner dołącza do Ciebie na tym samym polu.", CardCategory.SURPRISE, effect = CardEffect.PULL_PARTNER),
+        card("s7", "Krok w tył, serce do przodu", "Cofnij się o dwa pola i zdobądź dwa serca.", CardCategory.SURPRISE, effect = CardEffect.MOVE_BACK_WITH_HEARTS, effectValue = 2),
+        card("s8", "Zamiana miejsc", "Wymieńcie się pozycjami na planszy.", CardCategory.SURPRISE, effect = CardEffect.SWAP_POSITIONS),
         card("k1", "Złoty kupon", "Kupon na śniadanie przygotowane przez drugą osobę.", CardCategory.COUPON),
         card("k2", "Wieczór wyboru", "Kupon: zwycięzca wybiera film lub wspólną aktywność.", CardCategory.COUPON),
         card("k3", "Czas tylko dla nas", "Kupon na godzinę wspólnego czasu bez telefonów.", CardCategory.COUPON),
@@ -28,6 +34,6 @@ object CardCatalog {
         card("sp3", "Granice i pragnienia", "Powiedzcie sobie, co jest przyjemne, a co pozostaje poza waszymi granicami.", CardCategory.QUESTION, Mood.SPICY)
     )
 
-    private fun card(id: String, title: String, text: String, category: CardCategory, mood: Mood = Mood.MIXED, seconds: Int = 0) =
-        GameCard(id, title, text, category, mood, seconds)
+    private fun card(id: String, title: String, text: String, category: CardCategory, mood: Mood = Mood.MIXED, seconds: Int = 0, effect: CardEffect = CardEffect.NONE, effectValue: Int = 0) =
+        GameCard(id, title, text, category, mood, seconds, effect = effect, effectValue = effectValue)
 }
