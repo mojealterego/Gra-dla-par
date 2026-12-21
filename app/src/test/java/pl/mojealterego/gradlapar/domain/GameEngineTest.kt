@@ -21,6 +21,8 @@ class GameEngineTest {
         assertTrue(state.coupons.isEmpty())
         assertEquals(listOf(0, 0), state.players.map { it.hearts })
         assertEquals(listOf(0, 0), state.players.map { it.position })
+        assertNull(state.winnerPlayer)
+        assertNull(state.finalPrize)
     }
 
     @Test fun initialStateHasSafeLudoPawns() {
@@ -43,6 +45,7 @@ class GameEngineTest {
         val won = GameEngine.rollJourney(state, 6, Random(2))
         assertTrue(won.finished)
         assertEquals(29, won.journeyPositions[0])
+        assertEquals(0, won.winnerPlayer)
     }
 
     @Test fun ludoRequiresSixToLeaveBase() {
@@ -69,6 +72,7 @@ class GameEngineTest {
         assertTrue(completed.finished)
         assertEquals(2, completed.players[0].hearts)
         assertEquals(1, completed.wheelRounds)
+        assertEquals(0, completed.winnerPlayer)
     }
 
     @Test fun wheelSkipDoesNotGiveHeartsOrHeatAndAdvancesTurn() {
@@ -208,6 +212,28 @@ class GameEngineTest {
         assertEquals(state, decoded)
     }
 
+    @Test fun winnerCanSelectOnlySourceGrandPrizeAndNewGameClearsIt() {
+        val before = GameEngine.start(GameState(), GameType.JOURNEY).copy(
+            journeyPositions = listOf(28, 0)
+        )
+        val won = GameEngine.rollJourney(before, 1, Random(4))
+        assertTrue(won.finished)
+        assertEquals(0, won.winnerPlayer)
+        assertNull(won.finalPrize)
+
+        val rejected = GameEngine.chooseFinalPrize(won, "Nagroda spoza listy")
+        assertEquals(won, rejected)
+
+        val selected = GameEngine.chooseFinalPrize(won, GameEngine.finalPrizes[2])
+        assertEquals(GameEngine.finalPrizes[2], selected.finalPrize)
+        assertEquals(selected, GameStateCodec.decode(GameStateCodec.encode(selected)))
+
+        val restarted = GameEngine.start(selected, GameType.JOURNEY)
+        assertNull(restarted.winnerPlayer)
+        assertNull(restarted.finalPrize)
+        assertFalse(restarted.finished)
+    }
+
     @Test fun savedGameRejectsUnknownSchemaAndCorruptedData() {
         assertNull(GameStateCodec.decode("schema_version=999"))
         assertNull(GameStateCodec.decode("this is not a valid save"))
@@ -236,6 +262,7 @@ class GameEngineTest {
         assertEquals(40, moved.ludoPawns[0][1].progress)
         assertTrue(moved.finished)
         assertEquals(3, moved.players[0].hearts)
+        assertEquals(0, moved.winnerPlayer)
     }
 
     @Test fun ludoCaptureReturnsOpponentPawnToBaseAndAwardsHeart() {
@@ -295,10 +322,10 @@ class GameEngineTest {
         assertNull(moved.activeCard)
     }
 
-    @Test fun savedGameMigratesV1ToV4WithSafeDefaults() {
+    @Test fun savedGameMigratesV1ToV5WithSafeDefaults() {
         val current = GameStateCodec.encode(GameState())
         val legacy = current
-            .replace("schema_version=4", "schema_version=1")
+            .replace("schema_version=5", "schema_version=1")
             .lineSequence()
             .filterNot { line ->
                 line.startsWith("base_attempts=") ||
@@ -307,7 +334,9 @@ class GameEngineTest {
                     line.startsWith("active_card_bonus_hearts=") ||
                     line.startsWith("active_wheel_heat_bonus=") ||
                     line.startsWith("active_card_is_wheel=") ||
-                    line.startsWith("protocol_bypass_available=")
+                    line.startsWith("protocol_bypass_available=") ||
+                    line.startsWith("winner_player=") ||
+                    line.startsWith("final_prize=")
             }
             .joinToString("\n")
 
@@ -320,6 +349,8 @@ class GameEngineTest {
         assertEquals(0, restored?.activeWheelHeatBonus)
         assertFalse(restored?.activeCardIsWheel ?: true)
         assertFalse(restored?.protocolBypassAvailable ?: true)
+        assertNull(restored?.winnerPlayer)
+        assertNull(restored?.finalPrize)
     }
 
     @Test fun drawingAgainFromOneCategoryDoesNotForgetOtherCategories() {
