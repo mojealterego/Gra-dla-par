@@ -16,7 +16,8 @@
 - [x] Podstawowe reguły wyjścia pionka w Chińczyku, ruch i zbicie w wersji dla par.
 - [x] Losowanie kart według kategorii i nastroju.
 - [x] Koło z termometrem postępu.
-- [x] Czterofazowy protokół z kartami operacyjnymi i cyklem.
+- [x] Czterofazowy protokół: fazy 1–3, ręczny Bypass, trzy kroki Bypassu i re-inicjacja fazy 2 w kolejnej pętli.
+- [x] Role Architekt/Odbiorca, przełącznik Ciszy Radiowej, timery kart, nagrody sercami i ręczne ponowienie cyklu.
 - [x] Kupony, własne karty, nazwy graczy.
 - [ ] Pełna plansza Journey z animacją ruchu.
 - [x] Plansza Ludo 11×11 z trasą 40 pól, domkami i bazami zgodnymi ze współrzędnymi źródłowymi.
@@ -38,10 +39,10 @@
 - [x] Twardy limit 1000 własnych kart oraz odświeżanie tylko użytej kategorii talii.
 - [x] Odtwarzanie rozgrywki po ponownym uruchomieniu aplikacji.
 - [x] Bezpieczny fallback dla uszkodzonego zapisu i nieznanej wersji schematu.
-- [x] Migracja zapisu v1/v2 do v3 z domyślnymi wartościami nowych pól Ludo i Koła.
-- [ ] Migracje kolejnych wersji lokalnego schematu (obecnie schemat v3).
+- [x] Migracja zapisu v1/v2/v3 do v4 z domyślnym stanem Bypassu protokołu.
+- [ ] Migracje kolejnych wersji lokalnego schematu (obecnie schemat v4).
 - [ ] Idempotentne akcje i ochrona przed wielokrotnym kliknięciem.
-- [x] Lokalna kompilacja czystej domeny Kotlin/JVM i 21 scenariuszy symulacyjnych (stan 21.12.2026).
+- [x] Lokalna kompilacja czystej domeny Kotlin/JVM i 24 testy jednostkowe logiki domenowej (stan 21.12.2026; bez Android SDK).
 - [ ] Dalsze testy brzegowe i testy właściwości silnika.
 - [ ] Testy UI i testy instrumentacyjne na emulatorze.
 - [ ] Testy dostępności, TalkBack, kontrastu i rozmiarów ekranu.
