@@ -98,14 +98,34 @@ class GameEngineTest {
         assertEquals(1, GameEngine.addCustomCard(state, "Nasza karta", "Treść", CardCategory.QUESTION).customCards.size)
     }
 
-    @Test fun protocolCyclesAcrossFourPhases() {
+    @Test fun protocolRunsManualBypassAndReinitializesPhaseTwo() {
         var state = GameEngine.start(GameState(), GameType.PROTOCOL)
-        repeat(3) { state = GameEngine.nextProtocolStep(state) }
-        assertEquals(2, state.protocolPhase)
-        assertNotNull(state.activeCard)
         repeat(9) { state = GameEngine.nextProtocolStep(state) }
-        assertEquals(1, state.protocolPhase)
+        assertEquals(3, state.protocolPhase)
+        assertEquals("Wspólny wybór", state.activeCard?.title)
+
+        state = GameEngine.nextProtocolStep(state)
+        assertTrue(state.protocolBypassAvailable)
+        assertNull(state.activeCard)
+        assertEquals(9, state.players[0].hearts)
+        assertEquals(9, state.players[1].hearts)
+
+        state = GameEngine.triggerProtocolBypass(state)
+        assertEquals(4, state.protocolPhase)
+        assertNotNull(state.activeCard)
+        assertFalse(state.protocolBypassAvailable)
+
+        repeat(2) { state = GameEngine.nextProtocolStep(state) }
+        assertEquals(4, state.protocolPhase)
+        assertEquals("Nowy początek", state.activeCard?.title)
+
+        state = GameEngine.nextProtocolStep(state)
+        assertEquals(2, state.protocolPhase)
         assertEquals(2, state.protocolCycle)
+        assertEquals(1, state.protocolCardIndex)
+        assertTrue(state.activeCard?.title?.startsWith("Re-inicjacja:") == true)
+        assertEquals(12, state.players[0].hearts)
+        assertEquals(12, state.players[1].hearts)
     }
 
     @Test fun savedGameRoundTripsAllGameplayStateAndUnicode() {
@@ -138,6 +158,7 @@ class GameEngineTest {
             protocolPhase = 2,
             protocolCardIndex = 1,
             protocolCycle = 4,
+            protocolBypassAvailable = true,
             architectPlayer = 1,
             radioSilence = true,
             soundEnabled = false,
@@ -245,10 +266,10 @@ class GameEngineTest {
         assertNull(moved.activeCard)
     }
 
-    @Test fun savedGameMigratesV1ToV3WithSafeDefaults() {
+    @Test fun savedGameMigratesV1ToV4WithSafeDefaults() {
         val current = GameStateCodec.encode(GameState())
         val legacy = current
-            .replace("schema_version=3", "schema_version=1")
+            .replace("schema_version=4", "schema_version=1")
             .lineSequence()
             .filterNot { line ->
                 line.startsWith("base_attempts=") ||
@@ -256,7 +277,8 @@ class GameEngineTest {
                     line.startsWith("active_card_target=") ||
                     line.startsWith("active_card_bonus_hearts=") ||
                     line.startsWith("active_wheel_heat_bonus=") ||
-                    line.startsWith("active_card_is_wheel=")
+                    line.startsWith("active_card_is_wheel=") ||
+                    line.startsWith("protocol_bypass_available=")
             }
             .joinToString("\n")
 
@@ -268,6 +290,7 @@ class GameEngineTest {
         assertEquals(1, restored?.activeCardBonusHearts)
         assertEquals(0, restored?.activeWheelHeatBonus)
         assertFalse(restored?.activeCardIsWheel ?: true)
+        assertFalse(restored?.protocolBypassAvailable ?: true)
     }
 
     @Test fun drawingAgainFromOneCategoryDoesNotForgetOtherCategories() {
