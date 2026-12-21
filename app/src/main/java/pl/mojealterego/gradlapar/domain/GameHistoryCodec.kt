@@ -61,8 +61,8 @@ object GameHistoryCodec {
                     selectedGame = game,
                     playerOneName = readText(properties, prefix + "player_one_name").take(64),
                     playerTwoName = readText(properties, prefix + "player_two_name").take(64),
-                    playerOneHearts = readInt(properties, prefix + "player_one_hearts", 0, 1_000_000),
-                    playerTwoHearts = readInt(properties, prefix + "player_two_hearts", 0, 1_000_000),
+                    playerOneHearts = readInt(properties, prefix + "player_one_hearts", 0, Int.MAX_VALUE),
+                    playerTwoHearts = readInt(properties, prefix + "player_two_hearts", 0, Int.MAX_VALUE),
                     winnerPlayer = winner,
                     finalPrize = prize?.take(500),
                     completedAtEpochMillis = completedAt
