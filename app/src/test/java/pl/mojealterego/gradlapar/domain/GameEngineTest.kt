@@ -350,6 +350,16 @@ class GameEngineTest {
         assertEquals(1, skipped.currentPlayer)
     }
 
+    @Test fun soundSettingIsPersistedAndCanBeSetIdempotently() {
+        val state = GameState(soundEnabled = true)
+        val disabled = GameEngine.setSoundEnabled(state, false)
+        assertFalse(disabled.soundEnabled)
+        assertEquals(disabled, GameEngine.setSoundEnabled(disabled, false))
+        assertEquals(false, GameStateCodec.decode(GameStateCodec.encode(disabled))?.soundEnabled)
+        val enabled = GameEngine.setSoundEnabled(disabled, true)
+        assertTrue(enabled.soundEnabled)
+    }
+
     @Test fun savedGameRejectsUnknownSchemaAndCorruptedData() {
         assertNull(GameStateCodec.decode("schema_version=999"))
         assertNull(GameStateCodec.decode("this is not a valid save"))
