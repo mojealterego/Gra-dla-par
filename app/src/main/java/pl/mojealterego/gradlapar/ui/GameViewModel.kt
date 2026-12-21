@@ -55,6 +55,7 @@ class GameViewModel(private val repository: GameRepository) : ViewModel() {
     fun swapArchitect() = mutate { GameEngine.switchArchitect(it) }
     fun triggerProtocolBypass() = mutate { GameEngine.triggerProtocolBypass(it) }
     fun reinitiateProtocolLoop() = mutate { GameEngine.reinitiateProtocolLoop(it) }
+    fun chooseFinalPrize(prize: String) = mutate { GameEngine.chooseFinalPrize(it, prize) }
 
     fun addCard(title: String, text: String, category: CardCategory) {
         synchronized(mutationLock) {
