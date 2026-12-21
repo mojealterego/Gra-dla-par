@@ -16,9 +16,9 @@ object GameEngine {
  )
  private val specialLudo=mapOf(3 to CardCategory.AFFECTION,6 to CardCategory.QUESTION,9 to CardCategory.CHALLENGE,12 to CardCategory.TOGETHER,15 to CardCategory.AFFECTION,18 to CardCategory.COUPON,23 to CardCategory.AFFECTION,26 to CardCategory.QUESTION,29 to CardCategory.CHALLENGE,32 to CardCategory.TOGETHER,35 to CardCategory.AFFECTION,38 to CardCategory.COUPON)
  private val protocolDeck=listOf(
-  listOf(ProtocolStep("Heart Hug & synchronizacja","Usiądźcie naprzeciwko siebie, złapcie się za dłonie i przez trzy minuty spokojnie oddychajcie we własnym, wygodnym rytmie.",180,1),ProtocolStep("Wymiana czułych słów","Każda osoba mówi, co sprawia, że czuje się bezpiecznie i doceniana. Możecie pominąć dowolne pytanie.",60,1),ProtocolStep("Kontakt wzrokowy","Przez chwilę patrzcie sobie w oczy. Jeśli to niekomfortowe, wybierzcie inny rodzaj bliskości.",120,1)),
-  listOf(ProtocolStep("Mapa przyjemności","Zapytajcie partnera, jaki rodzaj delikatnego dotyku jest dziś mile widziany. Ustalcie granice przed rozpoczęciem.",180,2),ProtocolStep("Kontrast i uważność","Wypróbujcie dwa uzgodnione sposoby masażu dłoni lub ramion. Zatrzymajcie się, jeśli któreś z was tego chce.",120,2),ProtocolStep("Informacja zwrotna","Każda osoba opisuje, co było przyjemne, a co wolałaby zmienić. Bez oceniania.",90,2)),
-  listOf(ProtocolStep("Fala bliskości","Wybierzcie wspólnie gest czułości. Tempo i intensywność ustalacie razem.",180,3),ProtocolStep("Pauza i oddech","Zróbcie krótką przerwę, napijcie się wody i sprawdźcie, czy oboje nadal macie ochotę kontynuować.",60,3),ProtocolStep("Wspólny wybór","Zdecydujcie, czy chcecie kontynuować, zmienić aktywność, czy zakończyć tę rundę.",90,3)),
+  listOf(ProtocolStep("Heart Hug & synchronizacja","Usiądźcie naprzeciwko siebie, złapcie się za dłonie i przez trzy minuty spokojnie oddychajcie we własnym, wygodnym rytmie.",180,1),ProtocolStep("Wymiana czułych słów","Każda osoba mówi, co sprawia, że czuje się bezpiecznie i doceniana. Możecie pominąć dowolne pytanie.",60,1),ProtocolStep("Kontakt wzrokowy","Przez chwilę patrzcie sobie w oczy. Jeśli to niekomfortowe, wybierzcie inny rodzaj bliskości.",180,1)),
+  listOf(ProtocolStep("Mapa przyjemności","Zapytajcie partnera, jaki rodzaj delikatnego dotyku jest dziś mile widziany. Ustalcie granice przed rozpoczęciem.",180,2),ProtocolStep("Kontrast i uważność","Wypróbujcie dwa uzgodnione sposoby masażu dłoni lub ramion. Zatrzymajcie się, jeśli któreś z was tego chce.",90,2),ProtocolStep("Informacja zwrotna","Każda osoba opisuje, co było przyjemne, a co wolałaby zmienić. Bez oceniania.",180,2)),
+  listOf(ProtocolStep("Fala bliskości","Wybierzcie wspólnie gest czułości. Tempo i intensywność ustalacie razem.",180,3),ProtocolStep("Pauza i oddech","Zróbcie krótką przerwę, napijcie się wody i sprawdźcie, czy oboje nadal macie ochotę kontynuować.",180,3),ProtocolStep("Wspólny wybór","Zdecydujcie, czy chcecie kontynuować, zmienić aktywność, czy zakończyć tę rundę.",180,3)),
   listOf(ProtocolStep("Pauza regeneracyjna","Zatrzymajcie aktywność. Usiądźcie wygodnie, rozluźnijcie ciało i zapytajcie siebie nawzajem, czego teraz potrzebujecie.",25,4),ProtocolStep("Powrót do komfortu","Wybierzcie spokojny, nieruchomy i obustronnie komfortowy gest. Możecie zamiast dotyku zrobić przerwę.",75,4),ProtocolStep("Nowy początek","Zdecydujcie wspólnie, czy chcecie kontynuować, zmienić aktywność czy zakończyć wieczór. Wróćcie do spokojnego oddechu.",80,4))
  )
  private val protocolReinitDeck=listOf(
@@ -217,7 +217,7 @@ object GameEngine {
    else "Karta pominięta bez nagrody. Teraz gra "+afterTurn.players[afterTurn.currentPlayer].name+"."
   )
  }
- fun nextProtocolStep(state:GameState):GameState {
+ fun nextProtocolStep(state:GameState,awardCompletion:Boolean=true):GameState {
   if(state.selectedGame!=GameType.PROTOCOL||state.finished)return state
   if(state.protocolPhase==3&&state.protocolBypassAvailable)return state
   if(state.protocolPhase==4&&state.protocolCardIndex>=protocolDeck[3].size)return reinitiateProtocolLoop(state)
@@ -225,7 +225,7 @@ object GameEngine {
   val index=state.protocolCardIndex.coerceIn(deck.indices)
   val step=deck[index]
   val card=GameCard("protocol-"+state.protocolCycle+"-"+state.protocolPhase+"-"+index,step.title,step.text,CardCategory.CHALLENGE,Mood.MIXED,step.seconds)
-  val players=if(state.activeCard!=null&&state.protocolPhase in 1..3)state.players.map{it.copy(hearts=it.hearts+1)} else state.players
+  val players=if(awardCompletion&&state.activeCard!=null&&state.protocolPhase in 1..3)state.players.map{it.copy(hearts=it.hearts+1)} else state.players
   val nextIndex=index+1
   if(state.protocolPhase==3&&nextIndex>=deck.size){
    return state.copy(players=players,protocolCardIndex=nextIndex,protocolBypassAvailable=true,activeCard=null,activeCardTarget=null,status="Faza 3 zakończona. Możecie uruchomić Bypass albo zakończyć sesję.")
@@ -247,6 +247,12 @@ object GameEngine {
   val card=GameCard("protocol-"+nextCycle+"-2-"+deckIndex,step.title,step.text,CardCategory.CHALLENGE,Mood.MIXED,step.seconds)
   val players=state.players.map{it.copy(hearts=it.hearts+3)}
   return state.copy(players=players,protocolPhase=2,protocolCardIndex=deckIndex+1,protocolCycle=nextCycle,protocolBypassAvailable=false,activeCard=card,activeCardTarget=state.architectPlayer,activeCardBonusHearts=0,activeWheelHeatBonus=0,activeCardIsWheel=false,status="Re-inicjacja pętli #"+nextCycle+". +3 ❤️ dla obojga.")
+ }
+ fun skipProtocolStep(state:GameState):GameState=nextProtocolStep(state,awardCompletion=false)
+ fun finishProtocolSession(state:GameState):GameState {
+  if(state.selectedGame!=GameType.PROTOCOL||state.finished)return state
+  val winner=if(state.players[0].hearts>=state.players[1].hearts)0 else 1
+  return state.copy(finished=true,winnerPlayer=winner,finalPrize=null,activeCard=null,activeCardTarget=null,protocolBypassAvailable=false,status="Sesja zakończona. Wygrywa "+state.players[winner].name+"!")
  }
  fun chooseFinalPrize(state:GameState,prize:String):GameState {
   val winner=state.winnerPlayer?:return state
