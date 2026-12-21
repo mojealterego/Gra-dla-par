@@ -30,8 +30,8 @@
 - [ ] Pełna talia kart i zgodność tekstów z zatwierdzonym źródłem.
 - [x] Ekran finału z nazwą zwycięzcy, punktacją i wyborem czterech nagród głównych; nowa gra resetuje wynik.
 - [ ] Historia rozgrywek.
-- [ ] Minutniki z pauzą/wznowieniem i powiadomieniem dźwiękowym.
-- [ ] Efekty dźwiękowe i wibracje z przełącznikiem.
+- [x] Minutniki kart z ręcznym startem, pauzą, resetem oraz sygnałem i wibracją po zakończeniu.
+- [x] Sygnały zdarzeń i finału przez ToneGenerator oraz haptyka Compose; wspólny przełącznik dźwięku/wibracji, ustawienie zapisywane lokalnie.
 
 ## Etap 2 — Stabilność i offline-first
 - [x] Walidacja własnych kart i ograniczenie długości pól.
@@ -46,7 +46,7 @@
 - [ ] Migracje kolejnych wersji lokalnego schematu (obecnie schemat v6).
 - [x] Ochrona rzutów Journey/Ludo przed ponownym wywołaniem, gdy karta lub ruch są już otwarte; debounce 300 ms dla przejścia karty protokołu.
 - [ ] Ochrona idempotentna pozostałych szybkich akcji UI i testy ViewModel.
-- [x] Lokalna kompilacja czystej domeny Kotlin/JVM i 36 testów jednostkowych logiki domenowej (stan 21.12.2026; bez Android SDK).
+- [x] Lokalna kompilacja czystej domeny Kotlin/JVM i 37 testów jednostkowych logiki domenowej (stan 21.12.2026; bez Android SDK).
 - [ ] Dalsze testy brzegowe i testy właściwości silnika.
 - [ ] Testy UI i testy instrumentacyjne na emulatorze.
 - [ ] Testy dostępności, TalkBack, kontrastu i rozmiarów ekranu.
