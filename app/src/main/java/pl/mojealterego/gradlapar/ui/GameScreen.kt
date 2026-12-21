@@ -1,4 +1,6 @@
 package pl.mojealterego.gradlapar.ui
+import android.media.AudioManager
+import android.media.ToneGenerator
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -13,6 +15,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -22,6 +26,19 @@ import pl.mojealterego.gradlapar.domain.*
 private val Plum=Color(0xFF120816);private val Panel=Color(0xFF2A1433);private val Rose=Color(0xFFE89BA8);private val Gold=Color(0xFFF5C2C7)
 @Composable fun GameScreen(viewModel:GameViewModel){
  val state by viewModel.state.collectAsStateWithLifecycle()
+ val haptic = LocalHapticFeedback.current
+ val toneGenerator = remember { runCatching { ToneGenerator(AudioManager.STREAM_MUSIC, 55) }.getOrNull() }
+ var previousStatus by remember { mutableStateOf(state.status) }
+ DisposableEffect(toneGenerator) { onDispose { runCatching { toneGenerator?.release() } } }
+ LaunchedEffect(state.status, state.soundEnabled, state.finished) {
+  val changed = previousStatus != state.status
+  if (changed && state.soundEnabled) {
+   val tone = if (state.finished) ToneGenerator.TONE_PROP_ACK else ToneGenerator.TONE_PROP_BEEP
+   val duration = if (state.finished) 240 else 75
+   runCatching { toneGenerator?.startTone(tone, duration) }
+  }
+  previousStatus = state.status
+ }
  var firstName by remember{mutableStateOf(state.players[0].name)};var secondName by remember{mutableStateOf(state.players[1].name)}
  var cardTitle by remember{mutableStateOf("")};var cardText by remember{mutableStateOf("")};var cardCategory by remember{mutableStateOf(CardCategory.QUESTION)}
  var showCardEditor by remember{mutableStateOf(false)};var showCoupons by remember{mutableStateOf(false)}
@@ -31,7 +48,7 @@ private val Plum=Color(0xFF120816);private val Panel=Color(0xFF2A1433);private v
  item{PanelCard{Text("Gracze",color=Gold,fontWeight=FontWeight.Bold);OutlinedTextField(firstName,{firstName=it.take(16)},label={Text("Gracz 1")},modifier=Modifier.fillMaxWidth(),singleLine=true);OutlinedTextField(secondName,{secondName=it.take(16)},label={Text("Gracz 2")},modifier=Modifier.fillMaxWidth(),singleLine=true);Button(onClick={viewModel.saveNames(firstName,secondName)},modifier=Modifier.fillMaxWidth()){Text("Zapisz imiona")}}}
  item{PanelCard{Text("Klimat kart",color=Gold,fontWeight=FontWeight.Bold);Mood.values().toList().chunked(2).forEach{row->Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){row.forEach{m->FilterChip(selected=state.mood==m,onClick={viewModel.chooseMood(m)},label={Text(m.title,fontSize=11.sp)})}}}}}
  item{PanelCard{
-  Text("Rozgrywka",color=Gold,fontWeight=FontWeight.Bold);Text(state.status,color=Color.White,fontSize=14.sp);Text("Aktywny gracz: "+state.players[state.currentPlayer].name,color=Rose,fontWeight=FontWeight.Bold)
+  Text("Rozgrywka",color=Gold,fontWeight=FontWeight.Bold);Text(state.status,color=Color.White,fontSize=14.sp);Text("Aktywny gracz: "+state.players[state.currentPlayer].name,color=Rose,fontWeight=FontWeight.Bold);Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween,modifier=Modifier.fillMaxWidth()){Text("Efekty dźwiękowe",color=Gold,fontSize=12.sp);Switch(checked=state.soundEnabled,onCheckedChange=viewModel::setSoundEnabled)}
   if(state.selectedGame==GameType.JOURNEY)Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){state.players.forEachIndexed{i,p->Column(Modifier.weight(1f)){Text(p.avatar+" "+p.name,color=Color.White);LinearProgressIndicator(progress={state.journeyPositions[i]/29f},modifier=Modifier.fillMaxWidth());Text((state.journeyPositions[i]+1).toString()+" / 30 pól",color=Gold,fontSize=12.sp)}}}
   if(state.selectedGame==GameType.JOURNEY)JourneyBoard(state)
   if(state.selectedGame==GameType.WHEEL){LinearProgressIndicator(progress={state.wheelHeat/100f},modifier=Modifier.fillMaxWidth());Text("Termometr Wieczoru: "+state.wheelHeat+"% • Runda "+state.wheelRounds,color=Gold);Text("Serca: "+state.players[0].name+" "+state.players[0].hearts+" ❤️  |  "+state.players[1].name+" "+state.players[1].hearts+" ❤️",color=Rose,fontSize=12.sp)}
@@ -39,7 +56,7 @@ private val Plum=Color(0xFF120816);private val Panel=Color(0xFF2A1433);private v
   if(state.selectedGame==GameType.LUDO_SPICY||state.selectedGame==GameType.LUDO_CLASSIC)LudoBoard(state,viewModel::movePawn)
   if(state.selectedGame==GameType.PROTOCOL){Text("Faza "+state.protocolPhase+"/4 • Cykl "+state.protocolCycle,color=Rose);Text("Architekt: "+state.players[state.architectPlayer].name+" • Odbiorca: "+state.players[1-state.architectPlayer].name,color=Rose,fontSize=12.sp);Text(if(state.radioSilence)"🤫 Cisza radiowa aktywna" else "🔊 Cisza radiowa wyłączona",color=Gold);Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){OutlinedButton(onClick=viewModel::toggleSilence){Text("Cisza ON/OFF")};OutlinedButton(onClick=viewModel::swapArchitect){Text("Zamień role")}};if(state.protocolPhase==3&&(state.activeCard!=null||state.protocolBypassAvailable)){Button(onClick=viewModel::triggerProtocolBypass,modifier=Modifier.fillMaxWidth()){Text("⚡ Uruchom Bypass")}};if(state.protocolPhase==4){OutlinedButton(onClick=viewModel::reinitiateProtocolLoop,modifier=Modifier.fillMaxWidth()){Text("♾️ Re-inicjuj pętlę teraz")}}}
   Button(onClick={viewModel.start()},modifier=Modifier.fillMaxWidth()){Text("Nowa rozgrywka")}
-  Button(onClick={viewModel.roll()},modifier=Modifier.fillMaxWidth(),enabled=!state.finished&&state.pendingLudoRoll==null&&state.activeCard==null&&!(state.selectedGame==GameType.PROTOCOL&&state.protocolBypassAvailable)){Text(when(state.selectedGame){GameType.JOURNEY,GameType.LUDO_SPICY,GameType.LUDO_CLASSIC->"🎲 Rzuć kostką";GameType.WHEEL->"🎡 Zakręć kołem";GameType.PROTOCOL->"Następny krok protokołu"})}
+  Button(onClick={haptic.performHapticFeedback(HapticFeedbackType.LongPress);viewModel.roll()},modifier=Modifier.fillMaxWidth(),enabled=!state.finished&&state.pendingLudoRoll==null&&state.activeCard==null&&!(state.selectedGame==GameType.PROTOCOL&&state.protocolBypassAvailable)){Text(when(state.selectedGame){GameType.JOURNEY,GameType.LUDO_SPICY,GameType.LUDO_CLASSIC->"🎲 Rzuć kostką";GameType.WHEEL->"🎡 Zakręć kołem";GameType.PROTOCOL->"Następny krok protokołu"})}
   if(state.finished){
    Text("🏆 Wygrywa "+(state.winnerPlayer?.let{state.players[it].name}?: "Wasza drużyna")+"!",color=Gold,fontWeight=FontWeight.Bold,fontSize=20.sp)
    Text("Wynik: "+state.players[0].name+" • "+state.players[0].hearts+" ❤️  |  "+state.players[1].name+" • "+state.players[1].hearts+" ❤️",color=Rose,fontSize=13.sp)
@@ -47,7 +64,7 @@ private val Plum=Color(0xFF120816);private val Panel=Color(0xFF2A1433);private v
    GameEngine.finalPrizes.forEach{prize->OutlinedButton(onClick={viewModel.chooseFinalPrize(prize)},modifier=Modifier.fillMaxWidth()){Text((if(state.finalPrize==prize)"✓ " else "")+prize,color=if(state.finalPrize==prize)Gold else Color.White)}}
    state.finalPrize?.let{Text("Wybrana nagroda: "+it,color=Gold,fontWeight=FontWeight.Bold)}
   }
- state.activeCard?.let{card->item{PanelCard{Text(card.category.icon+"  "+card.title,color=Gold,fontSize=20.sp,fontWeight=FontWeight.Bold);state.activeCardTarget?.let{target->Text("Wykonuje: "+state.players[target].name,color=Rose,fontSize=12.sp,fontWeight=FontWeight.Bold)};Text(card.text,color=Color.White,fontSize=16.sp);if(card.seconds>0)CardCountdown(card.id,card.seconds);if(state.selectedGame==GameType.PROTOCOL){Text("Obie osoby mogą w każdej chwili przerwać lub zmienić zadanie.",color=Rose,fontSize=12.sp);OutlinedButton(onClick=viewModel::roll,modifier=Modifier.fillMaxWidth()){Text("Wykonane • następny krok")}}else{Button(onClick=viewModel::completeCard,modifier=Modifier.fillMaxWidth()){Text(if(card.category==CardCategory.COUPON)"Odbierz kupon (+"+state.activeCardBonusHearts+" ❤️)" else if(card.category==CardCategory.TOGETHER)"Wykonaliśmy razem (+"+state.activeCardBonusHearts+" ❤️ dla każdego)" else "Wykonane (+"+state.activeCardBonusHearts+" ❤️)")};if(card.category!=CardCategory.COUPON){OutlinedButton(onClick=viewModel::skipCard,modifier=Modifier.fillMaxWidth()){Text("Pomiń • bez nagrody")}}}}}}
+ state.activeCard?.let{card->item{PanelCard{Text(card.category.icon+"  "+card.title,color=Gold,fontSize=20.sp,fontWeight=FontWeight.Bold);state.activeCardTarget?.let{target->Text("Wykonuje: "+state.players[target].name,color=Rose,fontSize=12.sp,fontWeight=FontWeight.Bold)};Text(card.text,color=Color.White,fontSize=16.sp);if(card.seconds>0)CardCountdown(card.id,card.seconds);if(state.selectedGame==GameType.PROTOCOL){Text("Obie osoby mogą w każdej chwili przerwać lub zmienić zadanie.",color=Rose,fontSize=12.sp);OutlinedButton(onClick={haptic.performHapticFeedback(HapticFeedbackType.LongPress);viewModel.roll()},modifier=Modifier.fillMaxWidth()){Text("Wykonane • następny krok")}}else{Button(onClick={haptic.performHapticFeedback(HapticFeedbackType.LongPress);viewModel.completeCard()},modifier=Modifier.fillMaxWidth()){Text(if(card.category==CardCategory.COUPON)"Odbierz kupon (+"+state.activeCardBonusHearts+" ❤️)" else if(card.category==CardCategory.TOGETHER)"Wykonaliśmy razem (+"+state.activeCardBonusHearts+" ❤️ dla każdego)" else "Wykonane (+"+state.activeCardBonusHearts+" ❤️)")};if(card.category!=CardCategory.COUPON){OutlinedButton(onClick={haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove);viewModel.skipCard()},modifier=Modifier.fillMaxWidth()){Text("Pomiń • bez nagrody")}}}}}}
  item{PanelCard{Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween,modifier=Modifier.fillMaxWidth()){Text("Własne karty ("+state.customCards.size+")",color=Gold,fontWeight=FontWeight.Bold);TextButton(onClick={showCardEditor=!showCardEditor}){Text(if(showCardEditor)"Zamknij" else "Dodaj")}}
   if(showCardEditor){OutlinedTextField(cardTitle,{cardTitle=it.take(45)},label={Text("Tytuł karty")},modifier=Modifier.fillMaxWidth());OutlinedTextField(cardText,{cardText=it.take(260)},label={Text("Treść karty")},modifier=Modifier.fillMaxWidth(),minLines=2);CardCategory.values().forEach{c->FilterChip(selected=cardCategory==c,onClick={cardCategory=c},label={Text(c.label)})};Button(onClick={viewModel.addCard(cardTitle,cardText,cardCategory);cardTitle="";cardText=""},modifier=Modifier.fillMaxWidth()){Text("Zapisz kartę")}}
   state.customCards.takeLast(4).forEach{Text("• "+it.title,color=Color.White,fontSize=12.sp)}
