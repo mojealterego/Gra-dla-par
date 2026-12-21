@@ -157,9 +157,12 @@ object GameEngine {
  fun completeActiveCard(state:GameState,completed:Boolean):GameState {
   val card=state.activeCard?:return state
   val target=(state.activeCardTarget?:state.currentPlayer).coerceIn(0,1)
+  val other=1-target
   val points=state.activeCardBonusHearts.coerceIn(0,5)
   val players=state.players.toMutableList()
   val coupons=state.coupons.toMutableList()
+  val journey=state.journeyPositions.toMutableList()
+  var extraRoll=state.extraRollPending
   if(completed){
    if(card.category==CardCategory.TOGETHER){
     for(index in players.indices)players[index]=players[index].copy(hearts=players[index].hearts+points)
@@ -167,12 +170,33 @@ object GameEngine {
     players[target]=players[target].copy(hearts=players[target].hearts+points)
    }
    if(card.category==CardCategory.COUPON)coupons.add(card.text.take(160))
+   if(state.selectedGame==GameType.JOURNEY){
+    when(card.effect){
+     CardEffect.NONE -> Unit
+     CardEffect.MOVE_FORWARD -> journey[target]=(journey[target]+card.effectValue.coerceIn(1,29)).coerceAtMost(29)
+     CardEffect.EXTRA_ROLL -> extraRoll=true
+     CardEffect.BONUS_HEARTS -> players[target]=players[target].copy(hearts=players[target].hearts+card.effectValue.coerceIn(0,29))
+     CardEffect.PULL_PARTNER -> journey[other]=journey[target]
+     CardEffect.MOVE_BACK_WITH_HEARTS -> {
+      players[target]=players[target].copy(hearts=players[target].hearts+2)
+      journey[target]=(journey[target]-card.effectValue.coerceIn(0,29)).coerceAtLeast(0)
+     }
+     CardEffect.SWAP_POSITIONS -> {
+      val position=journey[target]
+      journey[target]=journey[other]
+      journey[other]=position
+     }
+    }
+   }
   }
+  val journeyWinner=completed&&state.selectedGame==GameType.JOURNEY&&journey[target]>=29
   val wheel=state.activeCardIsWheel
   val heat=if(wheel&&completed)(state.wheelHeat+state.activeWheelHeatBonus).coerceAtMost(100)else state.wheelHeat
   val updated=state.copy(
    players=players,
+   journeyPositions=journey,
    coupons=coupons,
+   extraRollPending=extraRoll,
    wheelHeat=heat,
    wheelRounds=if(wheel)state.wheelRounds+1 else state.wheelRounds,
    activeCard=null,
@@ -181,6 +205,7 @@ object GameEngine {
    activeWheelHeatBonus=0,
    activeCardIsWheel=false
   )
+  if(journeyWinner)return updated.copy(finished=true,winnerPlayer=target,finalPrize=null,status=players[target].name+" dociera do finału po karcie-niespodziance!")
   if(wheel&&completed&&heat>=100){
    val winner=if(players[0].hearts>=players[1].hearts)0 else 1
    return updated.copy(finished=true,winnerPlayer=winner,finalPrize=null,status=players[winner].name+" wygrywa Koło Namiętności!")
