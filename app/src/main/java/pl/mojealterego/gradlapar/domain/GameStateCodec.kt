@@ -11,7 +11,7 @@ import java.util.Properties
  * Format Properties + Base64 jest niezależny od Android Context i można go testować na JVM.
  */
 object GameStateCodec {
-    private const val VERSION = "3"
+    private const val VERSION = "4"
     private const val MAX_ITEMS = 1000
     private val encoder = Base64.getUrlEncoder().withoutPadding()
     private val decoder = Base64.getUrlDecoder()
@@ -26,7 +26,8 @@ object GameStateCodec {
         properties.setProperty("wheel_heat", state.wheelHeat.coerceIn(0, 100).toString())
         properties.setProperty("wheel_rounds", state.wheelRounds.coerceAtLeast(0).toString())
         properties.setProperty("protocol_phase", state.protocolPhase.coerceIn(1, 4).toString())
-        properties.setProperty("protocol_card_index", state.protocolCardIndex.coerceIn(0, 2).toString())
+        properties.setProperty("protocol_card_index", state.protocolCardIndex.coerceIn(0, 5).toString())
+        properties.setProperty("protocol_bypass_available", state.protocolBypassAvailable.toString())
         properties.setProperty("protocol_cycle", state.protocolCycle.coerceAtLeast(1).toString())
         properties.setProperty("architect_player", state.architectPlayer.coerceIn(0, 1).toString())
         properties.setProperty("radio_silence", state.radioSilence.toString())
@@ -92,7 +93,7 @@ object GameStateCodec {
         val properties = Properties()
         properties.load(ByteArrayInputStream(encoded.toByteArray(StandardCharsets.UTF_8)))
         val schemaVersion = properties.getProperty("schema_version") ?: error("Brak wersji zapisu")
-        require(schemaVersion == "1" || schemaVersion == "2" || schemaVersion == VERSION)
+        require(schemaVersion == "1" || schemaVersion == "2" || schemaVersion == "3" || schemaVersion == VERSION)
 
         val game = enumValue<GameType>(requiredText(properties, "selected_game"))
         val mood = enumValue<Mood>(requiredText(properties, "mood"))
@@ -144,7 +145,8 @@ object GameStateCodec {
             wheelHeat = readInt(properties, "wheel_heat", 0, 100),
             wheelRounds = readInt(properties, "wheel_rounds", 0, 1_000_000),
             protocolPhase = readInt(properties, "protocol_phase", 1, 4),
-            protocolCardIndex = readInt(properties, "protocol_card_index", 0, 2),
+            protocolCardIndex = readInt(properties, "protocol_card_index", 0, 5),
+            protocolBypassAvailable = properties.getProperty("protocol_bypass_available")?.toBooleanStrictOrNull() ?: false,
             protocolCycle = readInt(properties, "protocol_cycle", 1, 1_000_000),
             architectPlayer = readInt(properties, "architect_player", 0, 1),
             radioSilence = properties.getProperty("radio_silence")?.toBooleanStrictOrNull() ?: false,
