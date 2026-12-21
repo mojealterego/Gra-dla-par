@@ -23,14 +23,38 @@ class GameViewModel(private val repository: GameRepository) : ViewModel() {
             )
     )
     val state: StateFlow<GameState> = _state.asStateFlow()
+    private val _history = MutableStateFlow(repository.loadGameHistory())
+    val history: StateFlow<List<GameHistoryEntry>> = _history.asStateFlow()
     private val mutationLock = Any()
     private val rollActionGate = ActionDebouncer(ROLL_ACTION_DEBOUNCE_NANOS)
 
+    private fun persistState(updated: GameState) {
+        _state.value = updated
+        repository.saveGameState(updated)
+        val winner = updated.winnerPlayer
+        if (updated.finished && winner != null && winner in 0..1) {
+            val first = updated.players[0]
+            val second = updated.players[1]
+            repository.saveHistoryEntry(
+                GameHistoryEntry(
+                    sessionId = updated.sessionId,
+                    selectedGame = updated.selectedGame,
+                    playerOneName = first.name,
+                    playerTwoName = second.name,
+                    playerOneHearts = first.hearts,
+                    playerTwoHearts = second.hearts,
+                    winnerPlayer = winner,
+                    finalPrize = updated.finalPrize,
+                    completedAtEpochMillis = System.currentTimeMillis()
+                )
+            )
+            _history.value = repository.loadGameHistory()
+        }
+    }
+
     private fun mutate(transform: (GameState) -> GameState) {
         synchronized(mutationLock) {
-            val updated = transform(_state.value)
-            _state.value = updated
-            repository.saveGameState(updated)
+            persistState(transform(_state.value))
         }
     }
 
@@ -49,8 +73,7 @@ class GameViewModel(private val repository: GameRepository) : ViewModel() {
                 GameType.WHEEL -> GameEngine.spinWheel(current)
                 GameType.PROTOCOL -> GameEngine.nextProtocolStep(current)
             }
-            _state.value = updated
-            repository.saveGameState(updated)
+            persistState(updated)
         }
     }
 
@@ -66,8 +89,7 @@ class GameViewModel(private val repository: GameRepository) : ViewModel() {
     fun skipProtocolStep() = synchronized(mutationLock) {
         if (!rollActionGate.tryAcquire(System.nanoTime())) return@synchronized
         val updated = GameEngine.skipProtocolStep(_state.value)
-        _state.value = updated
-        repository.saveGameState(updated)
+        persistState(updated)
     }
     fun finishProtocolSession() = mutate { GameEngine.finishProtocolSession(it) }
     fun reinitiateProtocolLoop() = mutate { GameEngine.reinitiateProtocolLoop(it) }
@@ -76,9 +98,8 @@ class GameViewModel(private val repository: GameRepository) : ViewModel() {
     fun addCard(title: String, text: String, category: CardCategory) {
         synchronized(mutationLock) {
             val updated = GameEngine.addCustomCard(_state.value, title, text, category)
-            _state.value = updated
             repository.saveCustomCards(updated.customCards)
-            repository.saveGameState(updated)
+            persistState(updated)
         }
     }
 
@@ -90,8 +111,7 @@ class GameViewModel(private val repository: GameRepository) : ViewModel() {
             val updated = _state.value.copy(players = _state.value.players.mapIndexed { index, player ->
                 player.copy(name = if (index == 0) a else b)
             })
-            _state.value = updated
-            repository.saveGameState(updated)
+            persistState(updated)
         }
     }
 }
