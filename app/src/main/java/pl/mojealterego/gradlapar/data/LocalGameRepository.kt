@@ -56,8 +56,14 @@ class LocalGameRepository(context: Context) : GameRepository {
         preferences.edit().putString("player_one", first.take(16)).putString("player_two", second.take(16)).apply()
     }
 
-    override fun loadSavedGame(): GameState? =
-        preferences.getString("saved_game", null)?.let(GameStateCodec::decode)
+    override fun loadSavedGame(): GameState? {
+        val raw = preferences.getString("saved_game", null) ?: return null
+        val decoded = GameStateCodec.decode(raw)
+        if (decoded == null) {
+            preferences.edit().remove("saved_game").apply()
+        }
+        return decoded
+    }
 
     override fun saveGameState(state: GameState) {
         preferences.edit().putString("saved_game", GameStateCodec.encode(state)).apply()

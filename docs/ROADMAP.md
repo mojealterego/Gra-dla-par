@@ -17,7 +17,8 @@
 - [x] Czterofazowy protokół z kartami operacyjnymi i cyklem.
 - [x] Kupony, własne karty, nazwy graczy.
 - [ ] Pełna plansza Journey i Ludo z wizualnymi pionkami oraz animacją ruchu.
-- [ ] Pełna logika zasad Ludo (bezpieczne pola, dokładne wejście do domku, dodatkowe rzuty, wariant 2/4 pionki).
+- [x] Dokładne ukończenie pionka na ostatnim polu domku oraz przyznawanie kuponu dopiero za ukończenie.
+- [ ] Pozostałe pełne reguły Ludo: bezpieczne pola, pełna plansza, dodatkowe rzuty i weryfikacja wariantów 2/4 pionki.
 - [ ] Pełna talia kart i zgodność tekstów z zatwierdzonym źródłem.
 - [ ] Ekran finału, ponowna gra, historia rozgrywek.
 - [ ] Minutniki z pauzą/wznowieniem i powiadomieniem dźwiękowym.

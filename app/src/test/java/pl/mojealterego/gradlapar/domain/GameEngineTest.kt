@@ -129,4 +129,38 @@ class GameEngineTest {
         )
         assertEquals(state, GameStateCodec.decode(GameStateCodec.encode(state)))
     }
+
+    @Test fun ludoRequiresExactFinalHomeCellToWin() {
+        val state = GameEngine.start(GameState(pawnCount = 2), GameType.LUDO_CLASSIC).copy(
+            ludoPawns = listOf(
+                listOf(Pawn(43), Pawn(42)),
+                listOf(Pawn(-1), Pawn(-1))
+            )
+        )
+        val rolled = GameEngine.rollLudo(state, 1)
+        assertEquals(listOf(1), rolled.movablePawns)
+        val moved = GameEngine.moveLudoPawn(rolled, 1)
+        assertEquals(43, moved.ludoPawns[0][1].progress)
+        assertTrue(moved.finished)
+    }
+
+    @Test fun ludoCouponIsGrantedOnlyAtFinalHomeCell() {
+        val state = GameEngine.start(GameState(pawnCount = 2), GameType.LUDO_SPICY).copy(
+            ludoPawns = listOf(
+                listOf(Pawn(39), Pawn(-1)),
+                listOf(Pawn(-1), Pawn(-1))
+            )
+        )
+        val firstMove = GameEngine.moveLudoPawn(GameEngine.rollLudo(state, 1), 0)
+        assertEquals(40, firstMove.ludoPawns[0][0].progress)
+        assertTrue(firstMove.coupons.isEmpty())
+
+        val finalMove = GameEngine.moveLudoPawn(
+            GameEngine.rollLudo(firstMove.copy(currentPlayer = 0), 3),
+            0
+        )
+        assertEquals(43, finalMove.ludoPawns[0][0].progress)
+        assertEquals(1, finalMove.coupons.size)
+    }
+
 }
