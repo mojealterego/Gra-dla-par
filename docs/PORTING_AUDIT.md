@@ -12,7 +12,7 @@ W skrypcie używane są identyfikatory `BOARD_LAYOUT`, `TILE_STYLES` i `CARDS_DB
 - Brak konta, backendu, analityki i uprawnień sieciowych.
 - Własne karty, nazwy graczy i pełny stan sesji zapisywane lokalnie.
 - Zadania protokołu są dobrowolne; użytkownicy mogą zatrzymać lub pominąć zadanie. Treści nie obiecują efektów medycznych.
-- Zapis stanu ma jawny schemat v7 i czyta wersje v1–v7; uszkodzony lub nieznany zapis powoduje bezpieczny fallback.
+- Zapis stanu ma jawny schemat v8 i czyta wersje v1–v8; uszkodzony lub nieznany zapis powoduje bezpieczny fallback.
 - Plansza Ludo została odwzorowana jako siatka 11×11 z trasą 40 pól, domkami i bazami; reguły gry znajdują się w domenowym GameEngine.
 - Protokół zawiera fazy 1–3, ręczny Bypass z trzema krokami i pętlę re-inicjacji fazy 2.
 - Ekran finału prezentuje zwycięzcę, punktację i cztery nagrody główne; wybór nagrody jest walidowany i zapisywany.
@@ -23,13 +23,13 @@ W skrypcie używane są identyfikatory `BOARD_LAYOUT`, `TILE_STYLES` i `CARDS_DB
 - Plansza Journey 30 pól w układzie serpentynowym 5×6 z animowanymi znacznikami obu graczy, wyróżnionym START/META, animowaną kostką i ruchem obsługiwanym przez silnik domenowy.
 - Plansza Ludo 11×11, 40 pól toru, cztery pozycje domku i cztery pola bazy na gracza.
 - Wyjście z bazy, do trzech prób uzyskania 6, blokada współdzielenia pola przez własne pionki, zbicia, ruch do domku, dodatkowy rzut po 6 oraz punkty serc.
-- Koło Namiętności z ośmioma wariantami, nagrodami ×1/×2 i rozliczeniem termometru po wykonaniu zadania.
+- Koło Namiętności z ośmioma sektorami, animacją zatrzymującą wskaźnik na wybranym wyniku, nagrodami ×1/×2 i rozliczeniem termometru po wykonaniu zadania.
 - Karty-niespodzianki Journey z sześcioma efektami gameplay: MOVE_FORWARD, EXTRA_ROLL, BONUS_HEARTS, PULL_PARTNER, MOVE_BACK_WITH_HEARTS i SWAP_POSITIONS.
 - Ochrona przed ponownym rzutem Journey/Ludo, gdy trwa rozstrzygnięcie; ActionDebouncer 300 ms w ViewModel; test równoległych zdarzeń i granicy interwału.
 - Architektura Intymności: przełączanie ról, cisza radiowa, pomijanie kroków bez nagrody, jawne zakończenie i punktacja sesji.
 - Protokołowe timery faz 1–4, automatyczny 180-sekundowy Bypass z trzema krokami, ręczna re-inicjacja i wizualny rytm oddechowy 6/6 / prowadnica ruchu.
 - Karty, kupony, własne wpisy i ekrany podsumowania rozgrywki.
-- Zapis offline-first całego stanu sesji w SharedPreferences, migracje schematu v1–v7 z metadanymi efektów kart i testy odtwarzania danych Unicode i efektów kart.
+- Zapis offline-first całego stanu sesji w SharedPreferences, migracje schematu v1–v8 z metadanymi efektów kart i testy odtwarzania danych Unicode i efektów kart.
 - Ekran finału z wyborem jednej z czterech nagród głównych.
 
 ### Otwarte ograniczenia
@@ -46,5 +46,5 @@ W skrypcie używane są identyfikatory `BOARD_LAYOUT`, `TILE_STYLES` i `CARDS_DB
 - Testy domenowe uruchamiano przez lekki runner kompatybilny z używanymi asercjami JUnit; nie jest to uruchomienie Gradle/JUnit z projektu.
 - Ostatnia weryfikacja obejmuje pełną sekwencję fazy 3, czasy kart, przejście Bypassu i zakończenie sesji.
 - Odrębne scenariusze symulacyjne domeny sprawdzają przejścia stanów i reguły.
-- Wyniki ostatniego lokalnego uruchomienia: 45/45 metod testowych oraz 21/21 scenariuszy symulacyjnych.
+- Wyniki ostatniego lokalnego uruchomienia: 47/47 metod testowych oraz 21/21 scenariuszy symulacyjnych.
 - Kompilacja Android/Compose, generowanie APK, testy na emulatorze i urządzeniu pozostają niezweryfikowane.
