@@ -6,11 +6,12 @@ Natywna aplikacja Android w Kotlinie i Jetpack Compose, rozwijana na bazie proje
 - Android natywny: Kotlin + Jetpack Compose (bez WebView i zależności od CDN).
 - Warstwy: domain, data, ui.
 - Offline-first: nazwy graczy, własne karty i pełny stan rozgrywki zapisywane lokalnie.
-- Pięć trybów: Podróż we Dwoje, Chińczyk dla Par, Klasyczny Chińczyk, Koło Namiętności, Architektura Intymności (4 fazy, ręczny Bypass i kolejne pętle re-inicjacji).
+- Pięć trybów: Podróż we Dwoje, Chińczyk dla Par, Klasyczny Chińczyk, Koło Namiętności, Architektura Intymności (fazy 1–3, automatyczny 180-sekundowy Bypass, re-inicjacja i podsumowanie sesji).
 - Testy jednostkowe logiki domenowej, reguł trybów, nagród i migracji zapisów.
 - Efekty kart-niespodzianek w trybie Journey, zapisywane i odtwarzane razem z kartą.
 - Animowane znaczniki pionków na planszach Journey i Ludo, animowana kostka oraz ochrona przed duplikatami akcji.
 - Lokalne sygnały dźwiękowe, wibracje i powiadomienie końca timera, sterowane wspólnym przełącznikiem.
+- Wizualny metronom 6/6 i prowadnica ruchu w trybie Architektury Intymności.
 - Ekran zwycięstwa z punktacją oraz wyborem jednej z czterech nagród źródłowych.
 - Brak backendu, kont i wymaganej sieci.
 
