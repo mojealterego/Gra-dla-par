@@ -27,7 +27,8 @@
 - [x] Zwycięstwo po wprowadzeniu wszystkich pionków na pola domku (postęp 40–43), zgodnie z oryginalnym HTML.
 - [x] Wybór 2 lub 4 pionków na gracza.
 - [x] Animowane pionki Ludo: przejście między bazą, torem i domkiem; animacja powrotu do bazy po zbiciu.
-- [ ] Animowana kostka oraz pozostałe efekty planszy.
+- [x] Animowana kostka z losowaniem klatki wyniku; każdemu rzutowi przypisany jest licznik, więc animuje się także powtórzony wynik.
+- [ ] Pozostałe efekty planszy.
 - [ ] Pełna talia kart i zgodność tekstów z zatwierdzonym źródłem.
 - [x] Ekran finału z nazwą zwycięzcy, punktacją i wyborem czterech nagród głównych; nowa gra resetuje wynik.
 - [ ] Historia rozgrywek.
@@ -43,11 +44,11 @@
 - [x] Twardy limit 1000 własnych kart oraz odświeżanie tylko użytej kategorii talii.
 - [x] Odtwarzanie rozgrywki po ponownym uruchomieniu aplikacji.
 - [x] Bezpieczny fallback dla uszkodzonego zapisu i nieznanej wersji schematu.
-- [x] Migracja zapisu v1/v2/v3/v4/v5 do v6 z domyślnym stanem efektów kart; zapis metadanych efektów aktywnej i własnej karty.
-- [ ] Migracje kolejnych wersji lokalnego schematu (obecnie schemat v6).
+- [x] Migracja zapisu v1/v2/v3/v4/v5/v6 do v7 z domyślnym stanem kostki; zapisywany jest ostatni wynik i licznik rzutów.
+- [ ] Migracje kolejnych wersji lokalnego schematu (obecnie schemat v7).
 - [x] Ochrona rzutów Journey/Ludo przed ponownym wywołaniem, gdy karta lub ruch są już otwarte; debounce 300 ms dla przejścia karty protokołu.
 - [ ] Ochrona idempotentna pozostałych szybkich akcji UI i testy ViewModel.
-- [x] Lokalna kompilacja czystej domeny Kotlin/JVM i 37 testów jednostkowych logiki domenowej (stan 21.12.2026; bez Android SDK).
+- [x] Lokalna kompilacja czystej domeny Kotlin/JVM i 39 testów jednostkowych logiki domenowej (stan 21.12.2026; bez Android SDK).
 - [ ] Dalsze testy brzegowe i testy właściwości silnika.
 - [ ] Testy UI i testy instrumentacyjne na emulatorze.
 - [ ] Testy dostępności, TalkBack, kontrastu i rozmiarów ekranu.
