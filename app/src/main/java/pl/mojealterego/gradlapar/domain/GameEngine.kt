@@ -252,6 +252,7 @@ object GameEngine {
   if(!state.finished||winner !in state.players.indices||prize !in finalPrizes)return state
   return state.copy(finalPrize=prize,status="🏆 "+state.players[winner].name+" wybiera nagrodę główną.")
  }
+ fun setSoundEnabled(state:GameState,enabled:Boolean):GameState=state.copy(soundEnabled=enabled)
  fun toggleRadioSilence(state:GameState)=state.copy(radioSilence=!state.radioSilence)
  fun switchArchitect(state:GameState)=state.copy(architectPlayer=1-state.architectPlayer)
  fun addCustomCard(state:GameState,title:String,text:String,category:CardCategory):GameState {if(state.customCards.size>=1000)return state.copy(status="Osiągnięto limit 1000 własnych kart.");val t=title.trim().take(45);val body=text.trim().take(260);if(t.isBlank()||body.isBlank())return state.copy(status="Uzupełnij tytuł i treść karty.");val c=GameCard("custom-"+java.util.UUID.randomUUID().toString(),t,body,category,state.mood,isCustom=true);return state.copy(customCards=state.customCards+c,status="Dodano własną kartę.")}
