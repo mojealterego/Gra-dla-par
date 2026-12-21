@@ -8,11 +8,12 @@ Natywna aplikacja Android w Kotlinie i Jetpack Compose, rozwijana na bazie proje
 - Offline-first: nazwy graczy, własne karty i pełny stan rozgrywki zapisywane lokalnie.
 - Pięć trybów: Podróż we Dwoje, Chińczyk dla Par, Klasyczny Chińczyk, Koło Namiętności, Architektura Intymności (4 fazy, ręczny Bypass i kolejne pętle re-inicjacji).
 - Testy jednostkowe logiki domenowej, reguł trybów, nagród i migracji zapisów.
+- Efekty kart-niespodzianek w trybie Journey, zapisywane i odtwarzane razem z kartą.
 - Ekran zwycięstwa z punktacją oraz wyborem jednej z czterech nagród źródłowych.
 - Brak backendu, kont i wymaganej sieci.
 
 ## Wznowienie rozgrywki
-Stan gry (schemat v5) jest automatycznie zapisywany po każdej zmianie; zapis obejmuje także zwycięzcę i wybraną nagrodę finałową. Po ponownym uruchomieniu aplikacja odtwarza graczy, wybrany tryb, pozycje, pionki, postęp koła, fazę protokołu, karty, kupony i status rundy. Zapis ma jawny numer schematu; nieznany albo uszkodzony zapis jest odrzucany z bezpiecznym powrotem do nowej sesji.
+Stan gry (schemat v6) jest automatycznie zapisywany po każdej zmianie; zapis obejmuje także zwycięzcę i wybraną nagrodę finałową. Po ponownym uruchomieniu aplikacja odtwarza graczy, wybrany tryb, pozycje, pionki, postęp koła, fazę protokołu, karty, kupony i status rundy. Zapis ma jawny numer schematu; nieznany albo uszkodzony zapis jest odrzucany z bezpiecznym powrotem do nowej sesji.
 
 ## Uruchomienie
 Otwórz projekt w Android Studio z JDK 17, zsynchronizuj Gradle i uruchom konfigurację app na emulatorze lub urządzeniu z Androidem 8.0+.
