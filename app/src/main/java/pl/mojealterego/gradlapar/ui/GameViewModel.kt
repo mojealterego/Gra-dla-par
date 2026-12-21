@@ -9,6 +9,7 @@ import pl.mojealterego.gradlapar.domain.*
 import kotlin.random.Random
 
 class GameViewModel(private val repository: GameRepository) : ViewModel() {
+    private companion object { const val PROTOCOL_ADVANCE_DEBOUNCE_NANOS = 300_000_000L }
     private val names = repository.loadPlayerNames()
     private val restored = repository.loadSavedGame()
     private val _state = MutableStateFlow(
@@ -23,6 +24,7 @@ class GameViewModel(private val repository: GameRepository) : ViewModel() {
     )
     val state: StateFlow<GameState> = _state.asStateFlow()
     private val mutationLock = Any()
+    private var lastProtocolAdvanceNanos = 0L
 
     private fun mutate(transform: (GameState) -> GameState) {
         synchronized(mutationLock) {
@@ -37,12 +39,22 @@ class GameViewModel(private val repository: GameRepository) : ViewModel() {
     fun choosePawnCount(count: Int) = mutate { GameEngine.configurePawnCount(it, count) }
     fun start() = mutate { GameEngine.start(it) }
 
-    fun roll() = mutate { current ->
-        when (current.selectedGame) {
-            GameType.JOURNEY -> GameEngine.rollJourney(current, Random.nextInt(1, 7))
-            GameType.LUDO_SPICY, GameType.LUDO_CLASSIC -> GameEngine.rollLudo(current, Random.nextInt(1, 7))
-            GameType.WHEEL -> GameEngine.spinWheel(current)
-            GameType.PROTOCOL -> GameEngine.nextProtocolStep(current)
+    fun roll() {
+        synchronized(mutationLock) {
+            val current = _state.value
+            if (current.selectedGame == GameType.PROTOCOL) {
+                val now = System.nanoTime()
+                if (now - lastProtocolAdvanceNanos < PROTOCOL_ADVANCE_DEBOUNCE_NANOS) return
+                lastProtocolAdvanceNanos = now
+            }
+            val updated = when (current.selectedGame) {
+                GameType.JOURNEY -> GameEngine.rollJourney(current, Random.nextInt(1, 7))
+                GameType.LUDO_SPICY, GameType.LUDO_CLASSIC -> GameEngine.rollLudo(current, Random.nextInt(1, 7))
+                GameType.WHEEL -> GameEngine.spinWheel(current)
+                GameType.PROTOCOL -> GameEngine.nextProtocolStep(current)
+            }
+            _state.value = updated
+            repository.saveGameState(updated)
         }
     }
 
