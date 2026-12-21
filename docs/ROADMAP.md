@@ -34,7 +34,7 @@
 - [ ] Pozostałe efekty planszy.
 - [ ] Pełna talia kart i zgodność tekstów z zatwierdzonym źródłem.
 - [x] Ekran finału z nazwą zwycięzcy, punktacją i wyborem czterech nagród głównych; nowa gra resetuje wynik.
-- [ ] Historia rozgrywek.
+- [x] Historia zakończonych rozgrywek: tryb, gracze, wynik serc, zwycięzca, nagroda i czas zakończenia; historia offline, idempotentne upsert po sessionId, limit 100 wpisów.
 - [x] Minutniki kart z ręcznym startem, pauzą, resetem oraz sygnałem i wibracją po zakończeniu.
 - [x] Sygnały zdarzeń i finału przez ToneGenerator oraz haptyka Compose; wspólny przełącznik dźwięku/wibracji, ustawienie zapisywane lokalnie.
 
@@ -47,11 +47,11 @@
 - [x] Twardy limit 1000 własnych kart oraz odświeżanie tylko użytej kategorii talii.
 - [x] Odtwarzanie rozgrywki po ponownym uruchomieniu aplikacji.
 - [x] Bezpieczny fallback dla uszkodzonego zapisu i nieznanej wersji schematu.
-- [x] Migracja zapisu v1–v7 do v8 z domyślnym stanem koła; zapisywany jest ostatni sektor i licznik obrotów.
-- [ ] Migracje kolejnych wersji lokalnego schematu (obecnie schemat v8).
+- [x] Migracja zapisu v1–v8 do v9 z domyślnym identyfikatorem sesji; sessionId jest trwałym kluczem historii.
+- [ ] Migracje kolejnych wersji lokalnego schematu (obecnie schemat v9).
 - [x] Ochrona rzutów Journey/Ludo i kroków protokołu przed szybkimi duplikatami: ActionDebouncer 300 ms, synchronizacja i test równoległych akcji.
 - [ ] Ochrona idempotentna pozostałych szybkich akcji UI i testy ViewModel.
-- [x] Lokalna kompilacja czystej domeny Kotlin/JVM i 47 testów jednostkowych logiki domenowej (stan 21.12.2026; bez Android SDK).
+- [x] Lokalna kompilacja czystej domeny Kotlin/JVM i 50 testów jednostkowych logiki domenowej (stan 21.12.2026; bez Android SDK).
 - [ ] Dalsze testy brzegowe i testy właściwości silnika.
 - [ ] Testy UI i testy instrumentacyjne na emulatorze.
 - [ ] Testy dostępności, TalkBack, kontrastu i rozmiarów ekranu.
