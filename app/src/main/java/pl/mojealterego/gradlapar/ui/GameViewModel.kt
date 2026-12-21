@@ -63,6 +63,13 @@ class GameViewModel(private val repository: GameRepository) : ViewModel() {
     fun setSoundEnabled(enabled: Boolean) = mutate { GameEngine.setSoundEnabled(it, enabled) }
     fun swapArchitect() = mutate { GameEngine.switchArchitect(it) }
     fun triggerProtocolBypass() = mutate { GameEngine.triggerProtocolBypass(it) }
+    fun skipProtocolStep() = synchronized(mutationLock) {
+        if (!rollActionGate.tryAcquire(System.nanoTime())) return@synchronized
+        val updated = GameEngine.skipProtocolStep(_state.value)
+        _state.value = updated
+        repository.saveGameState(updated)
+    }
+    fun finishProtocolSession() = mutate { GameEngine.finishProtocolSession(it) }
     fun reinitiateProtocolLoop() = mutate { GameEngine.reinitiateProtocolLoop(it) }
     fun chooseFinalPrize(prize: String) = mutate { GameEngine.chooseFinalPrize(it, prize) }
 
