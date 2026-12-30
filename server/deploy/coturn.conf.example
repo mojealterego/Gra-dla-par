@@ -1,0 +1,52 @@
+# coturn dla Gra dla Par — punkt 132: poświadczenia efemeryczne
+# (TURN REST API). Backend wydaje zalogowanemu graczowi:
+#   username   = "<expiryUnix>:<accountId>"
+#   credential = base64(HMAC-SHA1(TURN_SECRET, username))
+# coturn weryfikuje HMAC sekretem poniżej i odrzuca po expiry.
+# Sekret generuje właściciel (np. openssl rand -hex 32), ten sam trafia
+# do env backendu jako TURN_SECRET i tutaj jako static-auth-secret.
+# NIGDY nie commituj prawdziwego sekretu; ten plik to tylko wzór.
+#
+# Uruchomienie (Oracle Always Free, koszt 0 zł):
+#   turnserver -c coturn.conf
+# Wymagane porty: 3478/udp+tcp, 5349/tcp (TLS, opcjonalnie),
+# zakres relay 49152-65535/udp. TURN_URL w env backendu np.
+#   TURN_URL=turn:turn.example.pl:3478,turns:turn.example.pl:5349
+
+listening-port=3478
+tls-listening-port=5349
+# external-ip=<publiczne IP Oracle>
+realm=turn.example.pl
+server-name=turn.example.pl
+
+# Efemeryczne poświadczenia zamiast statycznych kont TURN.
+lt-cred-mech
+use-auth-secret
+static-auth-secret=ZASTAP_LOSOWYM_SEKRETEM_MIN_16_ZNAKOW
+
+fingerprint
+no-cli
+no-multicast-peers
+# Relay tylko do publicznych adresów: TURN nie może być proxy do LAN
+# ani do metadanych chmury.
+denied-peer-ip=0.0.0.0-0.255.255.255
+denied-peer-ip=10.0.0.0-10.255.255.255
+denied-peer-ip=100.64.0.0-100.127.255.255
+denied-peer-ip=127.0.0.0-127.255.255.255
+denied-peer-ip=169.254.0.0-169.254.255.255
+denied-peer-ip=172.16.0.0-172.31.255.255
+denied-peer-ip=192.0.0.0-192.0.0.255
+denied-peer-ip=192.0.2.0-192.0.2.255
+denied-peer-ip=192.88.99.0-192.88.99.255
+denied-peer-ip=192.168.0.0-192.168.255.255
+denied-peer-ip=198.18.0.0-198.19.255.255
+denied-peer-ip=198.51.100.0-198.51.100.255
+denied-peer-ip=203.0.113.0-203.0.113.255
+denied-peer-ip=240.0.0.0-255.255.255.255
+# Limit alokacji per użytkownik i pasma (ochrona darmowego węzła).
+user-quota=4
+total-quota=200
+max-bps=2000000
+# TLS (turns:) po wystawieniu certyfikatu dla domeny TURN:
+# cert=/etc/letsencrypt/live/turn.example.pl/fullchain.pem
+# pkey=/etc/letsencrypt/live/turn.example.pl/privkey.pem
