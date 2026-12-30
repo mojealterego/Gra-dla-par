@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tokeny PrestigeDesign (punkt 62) dla zasobów Androida: ikona, splash, paski systemowe.
+     Punkt 129: uzupełnione o brakujące tokeny; wartości 1:1 z PrestigeDesign.kt
+     (jedno źródło prawdy — przy zmianie tokenu zmieniaj oba miejsca). -->
+<resources>
+    <color name="prestige_background">#0D0614</color>
+    <color name="prestige_background_mid">#1B0B26</color>
+    <color name="prestige_glow">#2E123D</color>
+    <color name="prestige_surface">#21102E</color>
+    <color name="prestige_surface_raised">#2B1738</color>
+    <color name="prestige_surface_sunken">#150A20</color>
+    <color name="prestige_gold">#E3C27A</color>
+    <color name="prestige_gold_bright">#F2D492</color>
+    <color name="prestige_gold_deep">#B98A3E</color>
+    <color name="prestige_on_gold">#241203</color>
+    <color name="prestige_rose">#F0B4C0</color>
+    <color name="prestige_rose_deep">#D98AA0</color>
+    <color name="prestige_ivory">#F7EFE3</color>
+    <color name="prestige_text_muted">#D8C7D9</color>
+    <color name="prestige_text_faint">#BFA9C2</color>
+    <color name="prestige_selected">#5A2545</color>
+    <color name="prestige_unselected">#1B0F26</color>
+    <color name="prestige_player_one">#F2A0B5</color>
+    <color name="prestige_player_two">#B7A6F2</color>
+    <color name="prestige_success">#8FD0A8</color>
+    <color name="prestige_warning">#F2C879</color>
+    <color name="prestige_danger">#F2A3A3</color>
+    <color name="prestige_divider">#4A3350</color>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- API 27+: windowLightNavigationBar (lint NewApi przy minSdk 26, punkt 79).
+     Reszta stylu identyczna jak values/themes.xml; values-v31 dokłada splash API. -->
+    <style name="Theme.GraDlaPar.Prestige" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@drawable/splash_background</item>
+        <item name="android:statusBarColor">@color/prestige_background</item>
+        <item name="android:navigationBarColor">@color/prestige_background</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:colorAccent">@color/prestige_gold</item>
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
+</resources>

@@ -45,7 +45,7 @@ object GameHistoryCodec {
             require(properties.getProperty("schema_version") == VERSION)
             val count = properties.getProperty("count")?.toIntOrNull() ?: error("Missing history count")
             require(count in 0..GameHistoryPolicy.MAX_ENTRIES)
-            (0 until count).fold(emptyList()) { entries, index ->
+            (0 until count).fold(emptyList<GameHistoryEntry>()) { entries, index ->
                 val prefix = PREFIX + index + "."
                 val game = properties.getProperty(prefix + "game")?.let(GameType::valueOf)
                     ?: error("Missing history game")

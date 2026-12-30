@@ -1,0 +1,18 @@
+# Punkt 109: ręczny baseline profile ścieżki startowej (format HRF).
+# AGP scala ten plik z profilami bibliotek AndroidX i R8 przepisuje
+# nazwy na zaciemnione odpowiedniki w release. Reguły celowo wąskie:
+# tylko to, co wykonuje się od zimnego startu do pierwszej klatki
+# (MainActivity -> GameViewModel -> GameScreen -> splash maison).
+# Docelowo zastąpić profilem wygenerowanym na urządzeniu
+# (Baseline Profile Gradle Plugin / Macrobenchmark), patrz docs/PERF108.md.
+Lpl/mojealterego/gradlapar/MainActivity;
+HSPLpl/mojealterego/gradlapar/MainActivity;-><init>()V
+HSPLpl/mojealterego/gradlapar/MainActivity;->onCreate(Landroid/os/Bundle;)V
+Lpl/mojealterego/gradlapar/data/LocalGameRepository;
+HSPLpl/mojealterego/gradlapar/data/LocalGameRepository;-><init>(Landroid/content/Context;)V
+Lpl/mojealterego/gradlapar/ui/GameViewModel;
+HSPLpl/mojealterego/gradlapar/ui/GameViewModel;-><init>(Lpl/mojealterego/gradlapar/data/GameRepository;)V
+Lpl/mojealterego/gradlapar/ui/GameScreenKt;
+HSPLpl/mojealterego/gradlapar/ui/GameScreenKt;->GameScreen(Lpl/mojealterego/gradlapar/ui/GameViewModel;Landroidx/compose/runtime/Composer;I)V
+HSPLpl/mojealterego/gradlapar/ui/GameScreenKt;->MaisonSplash(Lpl/mojealterego/gradlapar/ui/AppLanguage;ZLkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
+HSPLpl/mojealterego/gradlapar/ui/GameScreenKt;->PremiumFlipCard(Lpl/mojealterego/gradlapar/ui/AppLanguage;ZLkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V

@@ -3,9 +3,6 @@ package pl.mojealterego.gradlapar
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.runtime.Composable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -17,15 +14,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme(
-                primary = androidx.compose.ui.graphics.Color(0xFFE89BA8),
-                secondary = androidx.compose.ui.graphics.Color(0xFFD47488),
-                background = androidx.compose.ui.graphics.Color(0xFF120816),
-                surface = androidx.compose.ui.graphics.Color(0xFF24152B)
-            )) {
-                val gameViewModel: GameViewModel = viewModel(factory = GameFactory(LocalGameRepository(applicationContext)))
-                GameScreen(gameViewModel)
-            }
+            // Motyw Prestige (PrestigeColorScheme/Typography/Shapes) stosuje GameScreen;
+            // tu nie ma już osobnej, przestarzałej palety MaterialTheme.
+            val gameViewModel: GameViewModel = viewModel(factory = GameFactory(LocalGameRepository(applicationContext)))
+            GameScreen(gameViewModel)
         }
     }
 }
