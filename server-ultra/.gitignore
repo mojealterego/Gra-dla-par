@@ -1,0 +1,10 @@
+vps/secrets/
+vps/data/
+vps/.env
+*.log
+__pycache__/
+.pytest_cache/
+*.pyc
+vps/smb-data/
+vps/smb-models/
+vps/smb-secrets/

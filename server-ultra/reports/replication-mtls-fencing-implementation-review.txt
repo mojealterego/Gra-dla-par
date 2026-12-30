@@ -1,0 +1,101 @@
+OMEGA-X v4.7.6 — mTLS fenced cross-host CAS replication
+Date: 2026-12-10
+Branch: main
+Repository: mojealterego/Server
+
+IMPLEMENTED IN MAIN
+
+Authority and protocol:
+- atlas/replication_mesh.py adds a mutually authenticated TLS 1.3 gateway for bounded CAS read and put-if-absent, with explicit CA validation, server SAN validation on clients, independent server leaf SHA-256 pin, and enrolled client certificate leaf pins mapped to stable node IDs. The client fetches the authority's authenticated namespace-to-Rclone-root map and checks it against receipt roots before lease acquisition or writes.
+- The authority owns Rclone Replica adapters and credentials. Worker clients do not send Rclone arguments or credentials.
+- FenceStore persists a monotonic epoch, node owner, hash of an unguessable token and lease expiry per artifact:<sha256> resource in SQLite WAL with synchronous=FULL. On every successful singleton-authority startup it atomically invalidates all prior active tokens and expires their rows while retaining epochs; a restored old DB snapshot cannot revive a previous worker token. All SQLite connections are explicitly closed after operations.
+- Owner-only DB/config/key files, O_NOFOLLOW, hardlink rejection, file-stability checks, key bytes staged from the validated descriptor before SSLContext loading, bounded JSON frames, duplicate-key and non-finite JSON rejection, connection bounds, deadlines and fixed-size lock stripes are implemented.
+- Acquire and release serialize with immutable remote writes for the same artifact on the authority-side resource lock. The lock spans lease verification, immutable remote put and read-back. Renewal is deliberately handled outside that long I/O lock and is an atomic SQLite token+epoch/expiry update, so heartbeat can renew a valid lease while Rclone is working; expired or superseded tokens still fail. The framed request deadline covers the worst-case Rclone read + upload + read-back sequence (max(15, 3 * Rclone timeout + 5), <=240s); workers discover the deadline and refuse an undersized client timeout before acquiring a lease.
+- Block writes validate SHA-256 against blocks/<digest>. Manifest writes validate canonical encoding and the artifact identity in manifests/<artifact-sha256>.json. Unknown paths/operations and over-limit requests fail closed. There is no remote delete or overwrite endpoint.
+- atlas/replication_mesh.py:fenced_push adapts the existing ArtifactStore/Merkle replication push protocol through an mTLS FenceClient, with a distributed lease heartbeat.
+- atlas/replication_worker.py supports mesh_client/mesh_namespaces and routes to fenced_push when configured; without a mesh profile the existing local Rclone push remains available.
+- tools/replicactl.py adds worker --mesh-config. The mapping must exactly match all queued remote roots. PHASESHIFT provenance/privacy is revalidated by the worker before fenced_push.
+- Existing queue leases remain local SQLite fencing. The mTLS authority adds a separate cross-host write fence. Receipt publication continues to use the retry-idempotent writer.
+
+Implementation commits:
+- 90429f1fca62127e42d51fc25e4685af1d107879 — route replication worker through optional fencing client.
+- 7d09e4769c23f72766b5e431a866986589138906 — replicactl worker --mesh-config.
+- 45612ba114823ba437b2c347329afbace1d2c867 — classify mesh transport failures as REPLICA_UNAVAILABLE.
+- 6fa7b7676ebc7f8994315a620f15d6f0f6e13147 — initial mTLS fencing authority implementation.
+- 847a9a519487a32643e4badc3257a2126e110353 and e7485aa2aec94e5a87b79fcb1e13de65bc2202e9 — SQLite connection lifetime and context-manager fixes.
+- 1078d22a72a43233a8950aded774aa0ee543449f — bound client CAS requests and map remote errors.
+- 5f66f1a0c30ecb8c72aa87dea44b45f8013ae6e5 — derive whole-request deadline from per-Rclone operation bound.
+- 6ba65b19b76e27767576bf49b6daf5e267192ed9 — advertise authority request deadline and reject short worker client timeout.
+- dc49ccf2ee7469f93ac5b38ce3a443f60ebeae6b — load staged TLS key bytes that passed private-file validation.
+- 46042cb3ba50aa9501fa09023292dd3d4247f59d — test worker timeout shorter than authority frame deadline.
+- b122a0d03fb22c922a53cb9faf45635e74bed31d — test symlinked and group/world-readable TLS private-key rejection.
+- 1fcbdef2f819781888de9689ad98a531aa30e98a — test SSL imports for certificate rejection cases.
+- be53781f6cd4f5828a2cb8b897afb676f7c22359 — import tempfile for the secure TLS key staging helper.
+- dac42c473d857473e90cbfe28e3e6ebfee2139c9 — keep the graceful SIGTERM handler active through the entire handler-drain/authority-close phase.
+- 8a81eccb4036988c8b77077bb8aea5130361bf38 — deterministic eight-module v4.7 focused test runner (111 test functions plus compileall).
+- 8a42d1435e29ea6bcb85a9a4f10302081445b196 — final replication runbook count and deadline contract.
+- 902f80ea9c5399b12c9171857e5ca0b63d4f7629 — drain active handler threads before releasing authority flock.
+- 95b7db31f524d5520cc12409a7d70666a8c1190d — test graceful shutdown while immutable write is in flight.
+- 9b46e60675fad1cf492509defdab54b8befd2949 — fail closed and return bounded unavailable status on SQLite errors.
+- ad067b2c58e2bb26800accf8a44b3e54de3e077b — canonical TLS certificate fingerprint helper.
+- a1d181c0a1b88f043e5d57f060466e91a7bbc4f6 — authenticated namespace-root discovery and receipt root binding.
+- bedce79264353e73480a8c1b535ce13ab4dccac7 — tests for wrong namespace-to-root binding.
+- abc73c7d6e6769ff2c186dc3f20d9d84282d65cf — keep worker fencing metadata outside the signed receipt schema.
+- 5fad5e3bab999c83c27edd9a5cf7f89ac112b97a — mTLS worker receipt-shape regression test.
+- 42e24142321ad2f52821a6d5ffb3ad03a915a60d — reject missing/un-enrolled client certificates and TLS 1.2.
+- 83104d3a71e127458d7780e1eb002bdbe5c2f4e2 — mTLS certificate setup and namespace-root runbook.
+- 8c9799623aec3b4df64e5a07fd99a4e7387b94e4 — allow heartbeat renewal while an immutable Rclone write holds the resource lock.
+- b52319489af00cf6233abbd50b016378f1e10242 — test concurrent heartbeat renewal during a blocked remote write.
+- 7c44dbe57d253353a1314e748db7d3a0af8b5a8d — close SQLite connections and invalidate stale prior-authority leases on startup.
+- f248645d28460bc9e66babccfd231777c4aece67 — graceful SIGTERM shutdown for draining request handlers.
+- b67adb4480c87f915f48cfe3cf8f3484bb12013b — test prior-lease invalidation on authority startup.
+- 69bb0d120e9111235ae6e6846de9f8fe48fb7246 — replication runbook update for restart fencing and concurrent heartbeat.
+- 4dac48ff314780a352ac5edb58711f33035d88fb and 649dda50a91d3504326994d17fb9549efa49d78b — mTLS/fencing tests and adversarial cases.
+- 7dd1a3cc2c5f76f415af580fb065b1a7a4cf5bd7 — worker-to-mTLS route test.
+- f540f6cfff93cefbf2f8b0b6fd1d130a9d31a96d — replication runbook.
+- cd299796a0b047f990107a442122494cad641fb6 — README.
+- 5f5983c4b9d7da8dc07cb648e7197e814cb72760 — CHANGELOG.
+
+VERIFICATION EXECUTED ON 2026-12-10
+- Repository branch: main.
+- Exact source SHA: 0de73938b263ba141f0cfad1b4222531eda547a5.
+- Environment: Linux amd64, Python 3.12.16 CPU runner; cryptography installed from requirements.txt; ffmpeg/ffprobe installed for the multimodal integration suite.
+- Focused command: bash tools/verify_replication_v47.sh — PASS, 116/116 tests across nine modules, compileall PASS.
+- Full command: bash tools/verify.sh — PASS, 928 tests, 0 failures, 0 errors, 0 skips.
+- Additional full-gate checks: 11 shell files passed syntax checks; Python compileall PASS; synthetic PHASESHIFT benchmark verified 200/200 certificates.
+- Docker compose configuration: NOT_RUN (Docker is not installed in the runner). Mobile/Android, real VPS runtime and real cloud provider transfers are not part of this local result.
+- Focused verification job: 6b1a778a521aa6716e0709cd.
+- Full repository verification job: 6b1a7803521aa6716e070ab9.
+- A previous full-run attempt exposed missing runner dependencies and a symlinked Python executable in a multimodal test fixture. The repository now declares cryptography in requirements.txt, the fixture resolves the executable to its canonical path, and the final full run passed.
+- A local Rclone subprocess simulation suite covers missing-object immutable upload/read-back, offline failure not mistaken for absence, ambiguous partial upload never overwritten, bounded remote reads and stalled-child timeout termination. These are local contract simulations, not real provider tests.
+
+COMMITTED TEST INVENTORY
+- tests/test_export_policy.py: 17.
+- tests/test_replicactl_receipts.py: 13.
+- tests/test_replication.py: 21.
+- tests/test_replication_gc_plan.py: 11.
+- tests/test_replication_gc_cli.py: 4.
+- tests/test_replication_queue.py: 19.
+- tests/test_replication_worker.py: 7.
+- tests/test_replication_mesh.py: 19.
+- tests/test_replication_rclone_faults.py: 5.
+- tools/verify_replication_v47.sh runs all nine modules sequentially and compiles atlas, tools and tests. Total: 116 focused test functions.
+
+SECURITY / CONSISTENCY BOUNDARIES
+- This is cross-host worker coordination through ONE active authority, not a multi-master distributed consensus, quorum, authority HA or automatic failover system.
+- The authority flock is local-host exclusion on a private local filesystem. Do not put its SQLite DB on SMB/NFS or share it between active authorities.
+- All enrolled client certificates are trusted for the configured namespaces. Certificate enrollment is the authorization boundary; per-node namespace ACLs, CAPCTL policy coupling and automatic revocation distribution are not implemented.
+- Direct legacy replicactl push or another process with Rclone credentials bypasses this authority. For the mTLS topology, keep Rclone credentials only on the authority host and do not give them to workers.
+- Process-group containment for an orphaned external Rclone process after forced authority death must be qualified by the deployment supervisor. Immutable SHA-256 key validation and put-if-absent prevent overwriting different content, but this is not a claim of OS-level process-tree fencing on every platform.
+- Corrupt remote objects remain operator-managed and are not overwritten or deleted. GC is still PLAN_ONLY; apply/delete is intentionally absent.
+- Rclone/provider, real cloud, VPS, Android/Termux, independent provider failure domains and physical throughput are NOT_RUN.
+
+STATUS
+- v4.7 software implementation and verification: DONE on main at source SHA 0de73938b263ba141f0cfad1b4222531eda547a5.
+- Focused verification: PASS, 116/116 across nine modules.
+- Full repository verification: PASS, 928/928, zero failures/errors/skips.
+- Shell syntax, Python compileall and 200-case synthetic benchmark: PASS.
+- Docker config, real provider/cloud, VPS, Android/Termux and physical qualification: NOT_RUN.
+- Production release certification: NOT_GRANTED.
+
+The v4.7 software verification gate is closed. External deployment and device qualification remain separate gates; no real provider or hardware evidence is inferred from local simulation.
